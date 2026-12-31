@@ -3881,29 +3881,6 @@ if ("serviceWorker" in navigator) {
         "<p><b>Total Debit:</b> " + money(entry.totalDebit) +
         " &nbsp; <b>Total Credit:</b> " + money(entry.totalCredit) + "</p>" +
         "<button class='newJournalBtn red' onclick='deleteSavedNewJournal(" + entry.id + ")'>Delete Entry</button>" +
-      "</div>";
-    }).join("");
-  }
-
-  window.addEventListener("load", function(){
-    applyNewJournal();
-
-    var tries = 0;
-    var timer = setInterval(function(){
-      tries++;
-      applyNewJournal();
-
-      if(applied || tries > 30){
-        clearInterval(timer);
-      }
-    }, 500);
-
-    document.addEventListener("click", function(){
-      setTimeout(applyNewJournal, 300);
-      setTimeout(applyNewJournal, 800);
-    });
-  });
-})();
-</script>
+<script>
 </body>
 </html>
