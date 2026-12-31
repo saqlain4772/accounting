@@ -6104,5 +6104,148 @@ document.addEventListener("DOMContentLoaded",function(){
   },3000);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    if(document.getElementById("bank-diff-panel"))return;
+
+    var bankrec=document.getElementById("bankrec");
+    if(!bankrec)return;
+
+    var panel=document.createElement("div");
+    panel.className="panel";
+    panel.id="bank-diff-panel";
+    panel.innerHTML=
+      '<div class="panel-head"><h3>Bank Account aur Bank Statement ka Difference</h3></div>'+
+      '<div class="form-grid">'+
+      '<div><label>Bank Account</label>'+
+      '<select id="diff-acc" onchange="calcBankDifference()">'+
+      '<option value="1020">1020 Business Bank Account</option>'+
+      '<option value="1010">1010 Petty Cash</option>'+
+      '</select></div>'+
+      '<div><label>Bank Statement Balance (AED)</label>'+
+      '<input type="number" id="diff-stmt-bal" placeholder="Statement par likha balance" '+
+      'oninput="calcBankDifference()"></div>'+
+      '<div style="display:flex;align-items:flex-end">'+
+      '<button class="btn-green" style="width:100%" onclick="calcBankDifference()">Difference Dekho</button></div>'+
+      '</div>'+
+      '<div class="kpi-row" id="diff-cards"></div>'+
+      '<p id="diff-msg" style="font-weight:bold;font-size:15px"></p>';
+
+    var uploadPanel=document.getElementById("bank-upload-panel");
+    if(uploadPanel&&uploadPanel.nextSibling){
+      bankrec.insertBefore(panel,uploadPanel.nextSibling);
+    }else{
+      bankrec.insertBefore(panel,bankrec.firstChild);
+    }
+
+    function money(n){
+      return Number(n||0).toLocaleString("en-US",{
+        minimumFractionDigits:2,maximumFractionDigits:2
+      });
+    }
+
+    window.calcBankDifference=function(){
+      var acc=document.getElementById("diff-acc").value;
+      var stmtInput=document.getElementById("diff-stmt-bal");
+      var stmtBal=parseFloat(stmtInput.value);
+
+      var oldStmt=document.getElementById("rec-stmt-bal");
+      if(oldStmt&&stmtInput.value!==""){
+        oldStmt.value=stmtInput.value;
+        if(window.saveRecInfo)saveRecInfo();
+      }
+
+      var ledger=[];
+      try{ledger=JSON.parse(localStorage.getItem("qbfull_ledger")||"[]");}
+      catch(e){ledger=[];}
+
+      var bookBal=0,clearedBal=0,unclearedIn=0,unclearedOut=0;
+
+      ledger.forEach(function(l){
+        if(l.dr!==acc&&l.cr!==acc)return;
+        var dr=l.dr===acc?Number(l.amount)||0:0;
+        var cr=l.cr===acc?Number(l.amount)||0:0;
+        bookBal+=dr-cr;
+        if(l.cleared){
+          clearedBal+=dr-cr;
+        }else{
+          if(dr)unclearedIn+=dr;
+          if(cr)unclearedOut+=cr;
+        }
+      });
+
+      var hasStmt=!isNaN(stmtBal);
+      var difference=hasStmt?bookBal-stmtBal:0;
+      var clearedDifference=hasStmt?stmtBal-clearedBal:0;
+      var adjusted=hasStmt?stmtBal+unclearedIn-unclearedOut:0;
+
+      document.getElementById("diff-cards").innerHTML=
+        '<div class="card blue"><h4>App me Bank Account Balance</h4>'+
+        '<div class="val">AED '+money(bookBal)+'</div></div>'+
+
+        '<div class="card"><h4>Bank Statement Balance</h4>'+
+        '<div class="val">'+(hasStmt?"AED "+money(stmtBal):"Likho")+'</div></div>'+
+
+        '<div class="card '+(hasStmt&&Math.abs(difference)<0.01?"":"red")+'">'+
+        '<h4>Difference</h4><div class="val">'+
+        (hasStmt?"AED "+money(difference):"-")+'</div></div>'+
+
+        '<div class="card orange"><h4>Uncleared Aana Hai</h4>'+
+        '<div class="val">AED '+money(unclearedIn)+'</div></div>'+
+
+        '<div class="card red"><h4>Uncleared Jana Hai</h4>'+
+        '<div class="val">AED '+money(unclearedOut)+'</div></div>'+
+
+        '<div class="card"><h4>Cleared Balance</h4>'+
+        '<div class="val">AED '+money(clearedBal)+'</div></div>';
+
+      var msg=document.getElementById("diff-msg");
+
+      if(!hasStmt){
+        msg.style.color="#dc2626";
+        msg.innerText="Upar Bank Statement Balance likho, phir Difference nazar aayega.";
+      }else if(Math.abs(difference)<0.01){
+        msg.style.color="#166534";
+        msg.innerText="Difference zero hai. App ka Bank Balance aur Statement Balance barabar hain.";
+      }else if(Math.abs(adjusted-bookBal)<0.01){
+        msg.style.color="#166534";
+        msg.innerText="Difference AED "+money(difference)+" hai. "+
+          "Wajah mil gayi: Uncleared Aana Hai AED "+money(unclearedIn)+
+          " aur Uncleared Jana Hai AED "+money(unclearedOut)+". "+
+          "Statement Balance me ye mila kar App ka Balance ban jata hai.";
+      }else{
+        msg.style.color="#dc2626";
+        msg.innerText="Difference AED "+money(difference)+" hai. "+
+          "Cleared Balance se Statement ka farq AED "+money(clearedDifference)+" hai. "+
+          "Statement ki har entry par tick lagao. Agar phir bhi farq rahe to "+
+          "koi entry likhna bhool gaye ho, jaise bank charges ya bank profit.";
+      }
+    };
+
+    var oldStmt=document.getElementById("rec-stmt-bal");
+    if(oldStmt&&oldStmt.value){
+      document.getElementById("diff-stmt-bal").value=oldStmt.value;
+    }
+
+    var oldAcc=document.getElementById("rec-acc");
+    if(oldAcc){
+      document.getElementById("diff-acc").value=oldAcc.value;
+      oldAcc.addEventListener("change",function(){
+        document.getElementById("diff-acc").value=oldAcc.value;
+        calcBankDifference();
+      });
+    }
+
+    document.querySelectorAll(".menu li").forEach(function(li){
+      li.addEventListener("click",function(){
+        setTimeout(calcBankDifference,500);
+      });
+    });
+
+    calcBankDifference();
+  },3400);
+});
+  </script>
 </body>
 </html>
