@@ -4354,5 +4354,92 @@ document.addEventListener("DOMContentLoaded",function(){
   },2300);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    var journal=document.getElementById("journal");
+    if(!journal)return;
+
+    var table=journal.querySelector("table");
+    if(!table)return;
+
+    var headRow=table.querySelector("thead tr");
+    var headers=["Sr No","Date","Account Number","Account Name",
+      "Description","Debit","Credit","Action"];
+
+    while(headRow.children.length<headers.length){
+      headRow.appendChild(document.createElement("th"));
+    }
+
+    headers.forEach(function(text,i){
+      headRow.children[i].innerText=text;
+      headRow.children[i].className=(text==="Debit"||text==="Credit")?"num":"";
+    });
+
+    function fixRow(row){
+      if(!row)return;
+
+      var sr=row.querySelector(".jv-sr");
+      var date=row.querySelector(".jv-line-date");
+      var acc=row.querySelector(".jv-line-acc");
+      var name=row.querySelector(".jv-line-acc-name");
+      var desc=row.querySelector(".jv-line-desc");
+      var dr=row.querySelector(".jv-line-dr");
+      var cr=row.querySelector(".jv-line-cr");
+
+      if(!sr||!date||!acc||!dr||!cr)return;
+
+      function cellOf(el){
+        return el ? el.closest("td") : null;
+      }
+
+      var srCell=cellOf(sr);
+      var dateCell=cellOf(date);
+      var accCell=cellOf(acc);
+      var nameCell=cellOf(name);
+      var descCell=cellOf(desc);
+      var drCell=cellOf(dr);
+      var crCell=cellOf(cr);
+
+      var actionCell=null;
+      Array.from(row.children).forEach(function(td){
+        if(td.querySelector("button"))actionCell=td;
+      });
+
+      if(!nameCell){
+        nameCell=document.createElement("td");
+        nameCell.innerHTML='<input type="text" class="jv-line-acc-name" '+
+          'placeholder="Account Name">';
+      }
+
+      if(!descCell){
+        descCell=document.createElement("td");
+        descCell.innerHTML='<input type="text" class="jv-line-desc" '+
+          'placeholder="Description">';
+      }
+
+      if(!actionCell){
+        actionCell=document.createElement("td");
+        actionCell.innerHTML='<button class="btn-red" '+
+          'onclick="deleteJVLine(this)">Delete</button>';
+      }
+
+      [srCell,dateCell,accCell,nameCell,descCell,drCell,crCell,actionCell]
+        .forEach(function(td){
+          if(td)row.appendChild(td);
+        });
+    }
+
+    document.querySelectorAll("#jv-lines tr").forEach(fixRow);
+
+    var oldAddJVLine=window.addJVLine;
+    window.addJVLine=function(){
+      oldAddJVLine();
+      var rows=document.querySelectorAll("#jv-lines tr");
+      fixRow(rows[rows.length-1]);
+    };
+  },3000);
+});
+  </script>
 </body>
 </html>
