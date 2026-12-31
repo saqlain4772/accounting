@@ -6617,5 +6617,265 @@ document.addEventListener("DOMContentLoaded",function(){
   },4200);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    if(document.getElementById("analytical"))return;
+
+    var menu=document.querySelector(".menu");
+    var main=document.querySelector(".main");
+    if(!menu||!main)return;
+
+    function getAnalytics(){
+      try{return JSON.parse(localStorage.getItem("qbfull_analytics")||"[]");}
+      catch(e){return [];}
+    }
+    function saveAnalytics(list){
+      localStorage.setItem("qbfull_analytics",JSON.stringify(list));
+    }
+    function getLedger(){
+      try{return JSON.parse(localStorage.getItem("qbfull_ledger")||"[]");}
+      catch(e){return [];}
+    }
+    function money(n){
+      return Number(n||0).toLocaleString("en-US",{
+        minimumFractionDigits:2,maximumFractionDigits:2
+      });
+    }
+
+    var li=document.createElement("li");
+    li.setAttribute("data-tab","analytical");
+    li.innerText="20. Analytical Account";
+    menu.appendChild(li);
+
+    var section=document.createElement("div");
+    section.id="analytical";
+    section.className="section";
+    section.innerHTML=
+      '<div class="panel">'+
+      '<div class="panel-head"><h3>Analytical Account Banao</h3></div>'+
+      '<div class="note">Analytical Account se entryan alag alag hisso me baant sakte ho, '+
+      'jaise <b>Dubai Branch, Sharjah Branch, Project A, Shop No 1</b>. '+
+      'Phir har hisse ki alag report milegi ke us me kitna aaya aur kitna gaya.</div><br>'+
+      '<div class="form-grid">'+
+      '<div><label>Analytical Account ka Naam</label>'+
+      '<input type="text" id="analytic-name" placeholder="Misal: Dubai Branch"></div>'+
+      '<div><label>Qisam</label>'+
+      '<select id="analytic-kind">'+
+      '<option>Branch</option><option>Project</option>'+
+      '<option>Department</option><option>Shop</option><option>Other</option>'+
+      '</select></div>'+
+      '<div style="display:flex;align-items:flex-end">'+
+      '<button class="btn-green" style="width:100%" onclick="addAnalytic()">Analytical Account Banao</button></div>'+
+      '</div>'+
+      '<div style="overflow-x:auto"><table><thead><tr>'+
+      '<th>Naam</th><th>Qisam</th><th class="num">Entryan</th>'+
+      '<th class="num">Total Debit</th><th class="num">Total Credit</th>'+
+      '<th class="num">Net</th><th>Action</th>'+
+      '</tr></thead><tbody id="analytic-list"></tbody></table></div>'+
+      '</div>'+
+
+      '<div class="panel">'+
+      '<div class="panel-head"><h3>Analytical Report</h3></div>'+
+      '<div class="form-grid">'+
+      '<div><label>Analytical Account select karo</label>'+
+      '<select id="analytic-report-select" onchange="renderAnalyticReport()"></select></div>'+
+      '<div><label>From Date</label>'+
+      '<input type="date" id="analytic-from" value="2026-01-01" onchange="renderAnalyticReport()"></div>'+
+      '<div><label>To Date</label>'+
+      '<input type="date" id="analytic-to" value="2026-12-31" onchange="renderAnalyticReport()"></div>'+
+      '<div style="display:flex;align-items:flex-end">'+
+      '<button class="btn-dark" style="width:100%" onclick="printAnalyticReport()">Print Report</button></div>'+
+      '</div>'+
+      '<div id="analytic-report"></div>'+
+      '</div>';
+
+    main.appendChild(section);
+
+    li.addEventListener("click",function(){
+      document.querySelectorAll(".menu li").forEach(function(x){
+        x.classList.remove("active");
+      });
+      document.querySelectorAll(".section").forEach(function(s){
+        s.classList.remove("active");
+      });
+      li.classList.add("active");
+      section.classList.add("active");
+      renderAnalytics();
+    });
+
+    window.addAnalytic=function(){
+      var name=document.getElementById("analytic-name").value.trim();
+      var kind=document.getElementById("analytic-kind").value;
+      if(!name){
+        alert("Analytical Account ka naam likho");
+        return;
+      }
+      var list=getAnalytics();
+      if(list.find(function(a){return a.name.toLowerCase()===name.toLowerCase();})){
+        alert("Ye Analytical Account pehle se bana hua hai");
+        return;
+      }
+      list.push({name:name,kind:kind});
+      saveAnalytics(list);
+      document.getElementById("analytic-name").value="";
+      renderAnalytics();
+      refreshJournalAnalytic();
+      alert("Analytical Account ban gaya: "+name);
+    };
+
+    window.deleteAnalytic=function(name){
+      if(!confirm(name+" delete kar dein? Entryan delete nahi hongi."))return;
+      saveAnalytics(getAnalytics().filter(function(a){return a.name!==name;}));
+      renderAnalytics();
+      refreshJournalAnalytic();
+    };
+
+    function totalsFor(name,from,to){
+      var count=0,dr=0,cr=0,entries=[];
+      getLedger().forEach(function(l){
+        if(l.analytic!==name)return;
+        if(from&&l.date<from)return;
+        if(to&&l.date>to)return;
+        count++;
+        dr+=Number(l.amount)||0;
+        cr+=Number(l.amount)||0;
+        entries.push(l);
+      });
+      return {count:count,dr:dr,cr:cr,net:dr-cr,entries:entries};
+    }
+
+    window.renderAnalytics=function(){
+      var list=getAnalytics();
+      var tbody=document.getElementById("analytic-list");
+      if(!tbody)return;
+
+      tbody.innerHTML=list.map(function(a){
+        var t=totalsFor(a.name,"","");
+        return "<tr><td><b>"+a.name+"</b></td><td>"+a.kind+
+          "</td><td class='num'>"+t.count+
+          "</td><td class='num'>"+money(t.dr)+
+          "</td><td class='num'>"+money(t.cr)+
+          "</td><td class='num'>"+money(t.net)+"</td>"+
+          "<td><button class='btn-red' onclick=\"deleteAnalytic('"+
+          a.name.replace(/'/g,"")+"')\">Delete</button></td></tr>";
+      }).join("")||
+      '<tr><td colspan="7">Abhi koi Analytical Account nahi bana. Upar naam likh kar banao.</td></tr>';
+
+      var select=document.getElementById("analytic-report-select");
+      var old=select.value;
+      select.innerHTML=list.map(function(a){
+        return '<option value="'+a.name+'">'+a.name+" ("+a.kind+")</option>";
+      }).join("");
+      if(old)select.value=old;
+
+      renderAnalyticReport();
+    };
+
+    window.renderAnalyticReport=function(){
+      var box=document.getElementById("analytic-report");
+      if(!box)return;
+      var name=document.getElementById("analytic-report-select").value;
+      var from=document.getElementById("analytic-from").value;
+      var to=document.getElementById("analytic-to").value;
+
+      if(!name){
+        box.innerHTML="<p>Pehle Analytical Account banao.</p>";
+        return;
+      }
+
+      var t=totalsFor(name,from,to);
+
+      var income=0,expense=0;
+      t.entries.forEach(function(l){
+        if(String(l.cr).charAt(0)==="4")income+=Number(l.amount)||0;
+        if(String(l.dr).charAt(0)==="5")expense+=Number(l.amount)||0;
+      });
+      var profit=income-expense;
+
+      box.innerHTML=
+        '<div class="kpi-row">'+
+        '<div class="card blue"><h4>Entryan</h4><div class="val">'+t.count+'</div></div>'+
+        '<div class="card"><h4>Income</h4><div class="val">AED '+money(income)+'</div></div>'+
+        '<div class="card red"><h4>Expense</h4><div class="val">AED '+money(expense)+'</div></div>'+
+        '<div class="card '+(profit>=0?"":"red")+'"><h4>'+
+        (profit>=0?"Profit":"Loss")+'</h4><div class="val">AED '+
+        money(Math.abs(profit))+'</div></div></div>'+
+
+        '<p><b>'+name+'</b> | '+from+' se '+to+' tak</p>'+
+        '<div style="overflow-x:auto"><table><thead><tr>'+
+        '<th>Date</th><th>Ref</th><th>Detail</th><th>Debit Account</th>'+
+        '<th>Credit Account</th><th class="num">Amount</th>'+
+        '</tr></thead><tbody>'+
+        (t.entries.map(function(l){
+          return "<tr><td>"+l.date+"</td><td>"+(l.ref||"")+"</td><td>"+
+            (l.memo||"")+"</td><td>"+l.dr+"</td><td>"+l.cr+
+            "</td><td class='num'>"+money(l.amount)+"</td></tr>";
+        }).join("")||
+        '<tr><td colspan="6">Is Analytical Account me is date me koi entry nahi hai</td></tr>')+
+        '</tbody></table></div>';
+    };
+
+    window.printAnalyticReport=function(){
+      renderAnalyticReport();
+      var printArea=document.getElementById("print-area");
+      printArea.innerHTML='<div class="print-box">'+
+        '<h2>Analytical Account Report</h2>'+
+        document.getElementById("analytic-report").innerHTML+'</div>';
+      window.print();
+    };
+
+    function refreshJournalAnalytic(){
+      var select=document.getElementById("journal-analytic");
+      if(!select)return;
+      var old=select.value;
+      select.innerHTML='<option value="">Koi nahi</option>'+
+        getAnalytics().map(function(a){
+          return '<option value="'+a.name+'">'+a.name+"</option>";
+        }).join("");
+      if(old)select.value=old;
+    }
+
+    var journal=document.getElementById("journal");
+    var amountInput=document.getElementById("j-amount");
+    if(journal&&amountInput&&!document.getElementById("journal-analytic")){
+      var grid=amountInput.closest(".form-grid");
+      if(grid){
+        var div=document.createElement("div");
+        div.innerHTML=
+          '<label>Analytical Account</label>'+
+          '<select id="journal-analytic"><option value="">Koi nahi</option></select>';
+        grid.appendChild(div);
+        refreshJournalAnalytic();
+      }
+
+      var postBtn=Array.from(journal.querySelectorAll("button"))
+        .find(function(b){return b.innerText.indexOf("Post Journal")!==-1;});
+
+      if(postBtn){
+        postBtn.addEventListener("click",function(){
+          var analytic=document.getElementById("journal-analytic").value;
+          var memo=document.getElementById("j-memo").value.trim();
+          var amount=parseFloat(document.getElementById("j-amount").value)||0;
+          if(!analytic)return;
+          setTimeout(function(){
+            var ledger=getLedger();
+            for(var i=ledger.length-1;i>=0;i--){
+              if(Number(ledger[i].amount)===amount&&
+                 (ledger[i].memo||"")===memo&&!ledger[i].analytic){
+                ledger[i].analytic=analytic;
+                break;
+              }
+            }
+            localStorage.setItem("qbfull_ledger",JSON.stringify(ledger));
+          },500);
+        });
+      }
+    }
+
+    renderAnalytics();
+  },4600);
+});
+  </script>
 </body>
 </html>
