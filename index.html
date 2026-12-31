@@ -2354,5 +2354,301 @@ if ("serviceWorker" in navigator) {
   });
 })();
 </script>
+  <style>
+#odooFixBtn{position:fixed;right:12px;bottom:70px;z-index:2147483646;border:0;border-radius:12px;padding:13px 16px;background:#714b67;color:#fff;font-size:16px;font-weight:bold;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#odooFixPage{position:fixed;inset:0;z-index:2147483645;background:#f8f9fa;display:none;overflow:auto;font-family:Arial,sans-serif}
+#odooFixTop{background:#243444;color:#fff;display:flex;align-items:center;gap:16px;padding:14px 16px;position:sticky;top:0}
+#odooFixTop b{font-size:18px}
+#odooFixClose{margin-left:auto;border:0;border-radius:8px;padding:8px 13px;background:#714b67;color:#fff;font-weight:bold}
+#odooFixBody{display:flex}
+#odooFixIcons{width:46px;flex:0 0 46px;background:#1f2d3d;color:#fff;text-align:center;font-size:20px;line-height:2.2;padding-top:14px;min-height:calc(100vh - 52px)}
+#odooFixSide{width:170px;flex:0 0 170px;background:#fff;border-right:1px solid #ddd;padding:18px 14px}
+#odooFixSide h4{margin:18px 0 8px;color:#555;font-size:13px}
+#odooFixSide div{padding:8px 10px;border-radius:6px;font-size:14px}
+#odooFixSide .active{background:#d9eaf7}
+#odooFixMain{flex:1;min-width:0;padding:18px}
+#odooFixMain h2{margin:0 0 18px;font-weight:normal;color:#444}
+.fixFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;background:#fff;border:1px solid #e3e3e3;padding:16px;margin-bottom:16px}
+.fixFilters select,.fixFilters input{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #bbb;padding:9px 2px;background:#fff;font-size:15px}
+.fixCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));background:#fff;border:1px solid #e3e3e3}
+.fixCard{padding:16px;border-right:1px solid #eee;background:#fbfbfc}
+.fixCard small{color:#666;font-size:15px}
+.fixCard h1{margin:8px 0;font-size:40px;font-weight:normal;word-break:break-word}
+.fixCard p{margin:0;color:#555}
+#odooFixChartBox{background:#fff;border:1px solid #e3e3e3;margin-top:16px;padding:16px}
+#odooFixChartBox h3{margin:0 0 12px;color:#276678;border-bottom:2px solid #276678;padding-bottom:8px}
+#odooFixChart{width:100%;height:280px}
+#odooFixDebug{background:#fff3cd;border:1px solid #ffe08a;border-radius:10px;padding:14px;margin-top:16px;color:#664d03;font-size:14px;word-break:break-word}
+@media(max-width:700px){
+  #odooFixSide{display:none}
+  #odooFixMain{padding:12px}
+  .fixCard h1{font-size:33px}
+}
+</style>
+
+<button id="odooFixBtn">📊 Odoo Dashboard</button>
+
+<div id="odooFixPage">
+  <div id="odooFixTop">
+    <b>▦ Dashboards</b>
+    <span>My Dashboard</span>
+    <span>Configuration</span>
+    <button id="odooFixClose">✕ Close</button>
+  </div>
+
+  <div id="odooFixBody">
+    <div id="odooFixIcons">🟠<br>📅<br>👤<br>💎<br>📊<br>🧾<br>💵<br>💳<br>📦<br>🏭<br>🌐</div>
+
+    <div id="odooFixSide">
+      <h4>FINANCE</h4>
+      <div class="active">Invoicing</div>
+      <h4>LOGISTICS</h4>
+      <div>Purchase</div>
+      <div>Vendors</div>
+      <div>Inventory On Hand</div>
+    </div>
+
+    <div id="odooFixMain">
+      <h2>Dashboards</h2>
+
+      <div class="fixFilters">
+        <select id="fixDays">
+          <option value="90">Last 90 Days</option>
+          <option value="30">Last 30 Days</option>
+          <option value="365">Last 365 Days</option>
+          <option value="99999">All Time</option>
+        </select>
+        <input id="fixCountry" placeholder="Country">
+        <input id="fixCategory" placeholder="Product Category">
+        <input id="fixProduct" placeholder="Product">
+        <input id="fixSalesperson" placeholder="Salesperson">
+      </div>
+
+      <div class="fixCards">
+        <div class="fixCard">
+          <small>Invoiced</small>
+          <h1 id="fixInvoiced">0</h1>
+          <p id="fixUnpaid">0 unpaid</p>
+        </div>
+        <div class="fixCard">
+          <small>Average Invoice</small>
+          <h1 id="fixAverage">0</h1>
+          <p id="fixCount">0 Invoices</p>
+        </div>
+        <div class="fixCard">
+          <small>DSO</small>
+          <h1 id="fixDso">0 days</h1>
+          <p>in current year</p>
+        </div>
+      </div>
+
+      <div id="odooFixChartBox">
+        <h3>Invoiced by Month</h3>
+        <canvas id="odooFixChart"></canvas>
+      </div>
+
+      <div id="odooFixDebug">Data check ho raha hai...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var page=document.getElementById("odooFixPage");
+  var debug=document.getElementById("odooFixDebug");
+
+  function num(v){
+    if(v===null||v===undefined)return 0;
+    var n=parseFloat(String(v).replace(/[^0-9.\-]/g,""));
+    return isNaN(n)?0:n;
+  }
+  function fmt(n){return Math.round(n).toLocaleString("en-US");}
+
+  function amountOf(o){
+    var keys=["grandTotal","totalAmount","invoiceTotal","netTotal","total","amount","netAmount","subtotal","balance","dueAmount","value"];
+    for(var i=0;i<keys.length;i++){
+      if(o[keys[i]]!==undefined && num(o[keys[i]])>0)return num(o[keys[i]]);
+    }
+    return 0;
+  }
+
+  function dateOf(o){
+    var keys=["date","invoiceDate","createdAt","issueDate","billDate","dueDate"];
+    for(var i=0;i<keys.length;i++){
+      if(o[keys[i]]){
+        var d=new Date(o[keys[i]]);
+        if(!isNaN(d))return d;
+      }
+    }
+    return new Date();
+  }
+
+  function collect(obj,list,seen,depth){
+    if(!obj||typeof obj!=="object"||depth>8)return;
+    if(seen.indexOf(obj)!==-1)return;
+    seen.push(obj);
+
+    if(!Array.isArray(obj)){
+      var amount=amountOf(obj);
+      var text="";
+      try{text=JSON.stringify(obj).toLowerCase();}catch(e){}
+
+      var looksInvoice =
+        obj.invoiceNo||obj.invoiceNumber||obj.customerName||obj.customer||
+        text.indexOf("invoice")!==-1||text.indexOf("inv-")!==-1||
+        text.indexOf("customer")!==-1||text.indexOf("due")!==-1;
+
+      if(amount>0 && looksInvoice){
+        var key=JSON.stringify([
+          obj.invoiceNo||obj.invoiceNumber||obj.id||"",
+          amount,
+          dateOf(obj).toISOString().slice(0,10),
+          obj.customerName||obj.customer||""
+        ]);
+        if(!list.keys[key]){
+          list.keys[key]=1;
+          list.items.push(obj);
+        }
+      }
+    }
+
+    for(var k in obj){
+      collect(obj[k],list,seen,depth+1);
+    }
+  }
+
+  function getData(){
+    var list={items:[],keys:{}};
+    var storageKeys=[];
+
+    for(var i=0;i<localStorage.length;i++){
+      var key=localStorage.key(i);
+      storageKeys.push(key);
+      if(key==="saqlain_users_v1"||key==="saqlain_logged_in_user"||key==="saqlain_settings_v1")continue;
+      try{
+        collect(JSON.parse(localStorage.getItem(key)),list,[],0);
+      }catch(e){}
+    }
+
+    return {invoices:list.items,keys:storageKeys};
+  }
+
+  function matches(o){
+    var days=parseInt(document.getElementById("fixDays").value,10);
+    var limit=new Date();
+    limit.setDate(limit.getDate()-days);
+    if(dateOf(o)<limit)return false;
+
+    var text=JSON.stringify(o).toLowerCase();
+    var ids=["fixCountry","fixCategory","fixProduct","fixSalesperson"];
+    for(var i=0;i<ids.length;i++){
+      var v=document.getElementById(ids[i]).value.trim().toLowerCase();
+      if(v&&text.indexOf(v)===-1)return false;
+    }
+    return true;
+  }
+
+  function draw(invoices){
+    var canvas=document.getElementById("odooFixChart");
+    var ctx=canvas.getContext("2d");
+    var w=canvas.clientWidth||700;
+    canvas.width=w;
+    canvas.height=280;
+    ctx.clearRect(0,0,w,280);
+
+    var months={},labels=[];
+    invoices.forEach(function(o){
+      var d=dateOf(o);
+      var label=d.toLocaleString("en",{month:"short"})+" "+d.getFullYear();
+      if(!months[label]){months[label]=0;labels.push(label);}
+      months[label]+=amountOf(o);
+    });
+
+    labels.sort(function(a,b){return new Date(a)-new Date(b);});
+    labels=labels.slice(-12);
+
+    if(!labels.length){
+      ctx.fillStyle="#777";
+      ctx.font="16px Arial";
+      ctx.fillText("Invoice data nahi mila",20,40);
+      return;
+    }
+
+    var max=0;
+    labels.forEach(function(l){if(months[l]>max)max=months[l];});
+
+    ctx.strokeStyle="#ddd";
+    for(var i=0;i<=4;i++){
+      var y=30+i*55;
+      ctx.beginPath();ctx.moveTo(55,y);ctx.lineTo(w-15,y);ctx.stroke();
+      ctx.fillStyle="#666";ctx.font="12px Arial";
+      ctx.fillText(fmt(max-max/4*i),5,y+4);
+    }
+
+    var slot=(w-80)/labels.length;
+    labels.forEach(function(label,index){
+      var value=months[label];
+      var barH=max?value/max*210:0;
+      var x=60+index*slot+8;
+      var y=245-barH;
+      ctx.fillStyle="#714b67";
+      ctx.fillRect(x,y,Math.max(18,slot-18),barH);
+      ctx.fillStyle="#333";ctx.font="11px Arial";
+      ctx.fillText(label,x,265);
+      ctx.fillText(fmt(value),x,y-5);
+    });
+  }
+
+  function refresh(){
+    var data=getData();
+    var invoices=data.invoices.filter(matches);
+    var total=0,unpaid=0;
+
+    invoices.forEach(function(o){
+      var amount=amountOf(o);
+      total+=amount;
+      var paid=num(o.paidAmount||o.paid||o.receivedAmount||o.amountPaid);
+      var balance=num(o.balance||o.dueAmount||o.remainingAmount);
+      var status=String(o.status||o.paymentStatus||"").toLowerCase();
+
+      if(balance>0&&balance<amount)unpaid+=balance;
+      else if(status.indexOf("unpaid")!==-1||status.indexOf("due")!==-1||status.indexOf("pending")!==-1)unpaid+=Math.max(amount-paid,0);
+      else if(paid>0&&paid<amount)unpaid+=amount-paid;
+    });
+
+    document.getElementById("fixInvoiced").textContent=fmt(total);
+    document.getElementById("fixUnpaid").textContent=fmt(unpaid)+" unpaid";
+    document.getElementById("fixAverage").textContent=fmt(invoices.length?total/invoices.length:0);
+    document.getElementById("fixCount").textContent=invoices.length+" Invoices";
+    document.getElementById("fixDso").textContent=(total?Math.round(unpaid/total*365):0)+" days";
+
+    debug.innerHTML =
+      "<b>Data Check:</b> App me kul <b>"+data.invoices.length+"</b> invoice record mile. " +
+      "Filter ke baad <b>"+invoices.length+"</b> nazar aa rahe hain.<br>" +
+      "<b>Saved Data Names:</b> "+(data.keys.length?data.keys.join(", "):"koi data save nahi hai");
+
+    draw(invoices);
+  }
+
+  document.getElementById("odooFixBtn").onclick=function(){
+    page.style.display="block";
+    setTimeout(refresh,80);
+  };
+
+  document.getElementById("odooFixClose").onclick=function(){
+    page.style.display="none";
+  };
+
+  ["fixDays","fixCountry","fixCategory","fixProduct","fixSalesperson"].forEach(function(id){
+    var el=document.getElementById(id);
+    el.addEventListener("input",refresh);
+    el.addEventListener("change",refresh);
+  });
+
+  window.addEventListener("resize",function(){
+    if(page.style.display==="block")refresh();
+  });
+})();
+</script>
 </body>
 </html>
