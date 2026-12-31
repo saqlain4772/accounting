@@ -8500,5 +8500,70 @@ document.addEventListener("DOMContentLoaded",function(){
   },13500);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    if(!document.getElementById("stockfind"))return;
+
+    var extraUnits=["Feet","20 Feet","40 Feet"];
+
+    function getSavedUnits(){
+      try{return JSON.parse(localStorage.getItem("qbfull_stock_units")||"{}");}
+      catch(e){return {};}
+    }
+
+    function addFeetUnits(){
+      var saved=getSavedUnits();
+
+      document.querySelectorAll(".stock-unit-cell select").forEach(function(select){
+        extraUnits.forEach(function(unit){
+          var exists=Array.from(select.options).some(function(o){
+            return o.value===unit;
+          });
+          if(!exists){
+            var option=document.createElement("option");
+            option.value=unit;
+            option.innerText=unit;
+            select.appendChild(option);
+          }
+        });
+
+        var row=select.closest("tr");
+        if(row&&row.children.length>4){
+          var itemName=row.children[1].innerText.trim();
+          var savedUnit=saved[itemName.toLowerCase()];
+          if(savedUnit&&extraUnits.indexOf(savedUnit)!==-1){
+            select.value=savedUnit;
+            var qtyCell=row.children[4];
+            var qty=qtyCell.innerText.trim().split(" ")[0];
+            qtyCell.innerHTML="<b>"+qty+" "+savedUnit+"</b>";
+          }
+        }
+      });
+    }
+
+    var oldFindStock=window.findStock;
+    if(oldFindStock&&!window.feetUnitReady){
+      window.feetUnitReady=true;
+      window.findStock=function(){
+        oldFindStock();
+        setTimeout(addFeetUnits,200);
+      };
+    }
+
+    document.querySelectorAll(".menu li").forEach(function(li){
+      li.addEventListener("click",function(){
+        if(li.getAttribute("data-tab")==="stockfind"){
+          setTimeout(addFeetUnits,600);
+          setTimeout(addFeetUnits,1200);
+        }
+      });
+    });
+
+    addFeetUnits();
+    setTimeout(addFeetUnits,1000);
+  },15500);
+});
+  </script>
 </body>
 </html>
