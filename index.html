@@ -3016,5 +3016,302 @@ if ("serviceWorker" in navigator) {
   });
 })();
 </script>
+  <style>
+#otpScreen{position:fixed;inset:0;background:#16202b;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:20px;font-family:Arial,sans-serif}
+#otpBox{background:#fff;width:100%;max-width:380px;border-radius:16px;padding:28px 24px;box-shadow:0 10px 35px rgba(0,0,0,.3);border-top:6px solid #714b67}
+#otpBox h1{font-size:24px;margin:0 0 8px;text-align:center;color:#243444}
+#otpBox p{text-align:center;color:#666;font-size:14px;line-height:1.5}
+#otpInput{width:100%;box-sizing:border-box;padding:15px;border:1px solid #ccc;border-radius:10px;font-size:26px;text-align:center;letter-spacing:8px;margin-top:14px}
+#otpVerifyBtn{width:100%;margin-top:18px;padding:14px;border:0;border-radius:10px;background:#714b67;color:#fff;font-size:17px;font-weight:bold}
+#otpResendBtn{width:100%;margin-top:10px;padding:12px;border:0;background:none;color:#714b67;font-size:15px;font-weight:bold}
+#otpMsg{min-height:22px;margin-top:12px;text-align:center;font-size:14px;color:#c62828}
+</style>
+
+<div id="otpScreen">
+  <div id="otpBox">
+    <h1>📧 OTP Verification</h1>
+    <p id="otpText">Tumhari Gmail par 6 number ka OTP bheja gaya hai.</p>
+    <input id="otpInput" type="number" inputmode="numeric" placeholder="------" maxlength="6">
+    <button id="otpVerifyBtn">Verify OTP</button>
+    <button id="otpResendBtn">OTP dobara bhejo</button>
+    <div id="otpMsg"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var SERVICE_ID = "service_fwc94xp";
+  var TEMPLATE_ID = "template_kd7tj0p";
+  var PUBLIC_KEY = "YAHAN_PUBLIC_KEY_PASTE_KARO";
+
+  var pendingUser = "";
+  var pendingName = "";
+  var currentOtp = "";
+  var otpExpiry = 0;
+  var otpAttempts = 0;
+  var sending = false;
+
+  function getUsers(){
+    try{return JSON.parse(localStorage.getItem("saqlain_users_v1") || "[]");}
+    catch(e){return [];}
+  }
+
+  function saveUsers(users){
+    localStorage.setItem("saqlain_users_v1", JSON.stringify(users));
+  }
+
+  function makeSalt(){
+    var arr = new Uint8Array(16);
+    crypto.getRandomValues(arr);
+    return Array.from(arr).map(function(b){
+      return b.toString(16).padStart(2,"0");
+    }).join("");
+  }
+
+  async function hashPassword(password,salt){
+    var data = new TextEncoder().encode(salt + "::" + password + "::saqlain-accounting");
+    var hash = await crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(hash)).map(function(b){
+      return b.toString(16).padStart(2,"0");
+    }).join("");
+  }
+
+  function isEmail(value){
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  }
+
+  function strongPassword(pass){
+    return pass.length >= 8 && /[A-Za-z]/.test(pass) && /[0-9]/.test(pass);
+  }
+
+  function showApp(user){
+    localStorage.setItem("saqlain_logged_in_user", user);
+    localStorage.setItem(
+      "saqlain_session_expiry_v1",
+      String(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    );
+    sessionStorage.setItem("saqlain_otp_verified", "1");
+
+    var authScreen = document.getElementById("authScreen");
+    var otpScreen = document.getElementById("otpScreen");
+    var logoutBtn = document.getElementById("logoutBtn");
+    var app = document.getElementById("app");
+
+    if(authScreen) authScreen.style.display = "none";
+    if(otpScreen) otpScreen.style.display = "none";
+    if(logoutBtn) logoutBtn.style.display = "block";
+    if(app) app.style.display = "block";
+  }
+
+  async function sendOtp(){
+    if(sending) return;
+    sending = true;
+
+    var otpMsg = document.getElementById("otpMsg");
+    var otpText = document.getElementById("otpText");
+
+    currentOtp = String(Math.floor(100000 + Math.random() * 900000));
+    otpExpiry = Date.now() + 5 * 60 * 1000;
+    otpAttempts = 0;
+
+    otpText.textContent = "OTP is Gmail par bheja ja raha hai: " + pendingUser;
+    otpMsg.style.color = "#555";
+    otpMsg.textContent = "OTP bheja ja raha hai...";
+
+    try{
+      var response = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          service_id: SERVICE_ID,
+          template_id: TEMPLATE_ID,
+          user_id: PUBLIC_KEY,
+          template_params: {
+            email: pendingUser,
+            name: pendingName || "User",
+            passcode: currentOtp,
+            time: new Date(otpExpiry).toLocaleTimeString()
+          }
+        })
+      });
+
+      if(!response.ok){
+        throw new Error(await response.text());
+      }
+
+      otpText.textContent = "6 number ka OTP is Gmail par bhej diya gaya hai: " + pendingUser;
+      otpMsg.style.color = "#2ca01c";
+      otpMsg.textContent = "OTP bhej diya gaya hai. Gmail check karo, Spam bhi dekh lena.";
+
+    }catch(error){
+      otpMsg.style.color = "#c62828";
+      otpMsg.textContent = "OTP nahi gaya. Public Key check karo.";
+    }
+
+    sending = false;
+  }
+
+  async function startOtp(email,name){
+    pendingUser = email;
+    pendingName = name || "";
+
+    document.getElementById("otpScreen").style.display = "flex";
+    document.getElementById("otpInput").value = "";
+
+    await sendOtp();
+  }
+
+  function setupOtpButtons(){
+    var verifyBtn = document.getElementById("otpVerifyBtn");
+    var resendBtn = document.getElementById("otpResendBtn");
+    var otpInput = document.getElementById("otpInput");
+    var otpMsg = document.getElementById("otpMsg");
+
+    verifyBtn.onclick = function(){
+      if(Date.now() > otpExpiry){
+        otpMsg.style.color = "#c62828";
+        otpMsg.textContent = "OTP ka time khatam ho gaya hai. OTP dobara bhejo.";
+        return;
+      }
+
+      if(otpInput.value.trim() === currentOtp){
+        showApp(pendingUser);
+        return;
+      }
+
+      otpAttempts++;
+
+      if(otpAttempts >= 3){
+        alert("3 dafa ghalat OTP ho gaya. Dobara Login karo.");
+        localStorage.removeItem("saqlain_logged_in_user");
+        sessionStorage.removeItem("saqlain_otp_verified");
+        location.reload();
+        return;
+      }
+
+      otpMsg.style.color = "#c62828";
+      otpMsg.textContent = "OTP ghalat hai. " + (3 - otpAttempts) + " mauqay baqi hain.";
+    };
+
+    resendBtn.onclick = sendOtp;
+  }
+
+  function setupLogin(){
+    var title = document.getElementById("authTitle");
+    var nameInput = document.getElementById("authName");
+    var userInput = document.getElementById("authUser") || document.getElementById("authEmail");
+    var passInput = document.getElementById("authPass");
+    var mainBtn = document.getElementById("authBtn");
+    var msg = document.getElementById("authMsg");
+
+    if(!mainBtn || !userInput || !passInput) return;
+    if(mainBtn.dataset.otpReady === "1") return;
+
+    var newBtn = mainBtn.cloneNode(true);
+    newBtn.dataset.otpReady = "1";
+    mainBtn.parentNode.replaceChild(newBtn, mainBtn);
+    mainBtn = newBtn;
+
+    mainBtn.onclick = async function(){
+      var isCreate = title && title.textContent.toLowerCase().indexOf("create") !== -1;
+      var name = nameInput ? nameInput.value.trim() : "";
+      var email = userInput.value.trim().toLowerCase();
+      var pass = passInput.value;
+
+      if(msg) msg.style.color = "#c62828";
+
+      if(!isEmail(email)){
+        if(msg) msg.textContent = "OTP ke liye Gmail wala email lazmi hai.";
+        return;
+      }
+
+      if(!pass){
+        if(msg) msg.textContent = "Password likho.";
+        return;
+      }
+
+      var users = getUsers();
+      var found = null;
+
+      users.forEach(function(u){
+        if(u.user === email) found = u;
+      });
+
+      if(isCreate){
+        if(!name){
+          if(msg) msg.textContent = "Apna naam likho.";
+          return;
+        }
+
+        if(found){
+          if(msg) msg.textContent = "Ye account pehle se bana hai. Login karo.";
+          return;
+        }
+
+        if(!strongPassword(pass)){
+          if(msg) msg.textContent = "Password sakht rakho: 8 harf, angrezi harf aur number.";
+          return;
+        }
+
+        var salt = makeSalt();
+
+        users.push({
+          name: name,
+          user: email,
+          salt: salt,
+          passHash: await hashPassword(pass, salt)
+        });
+
+        saveUsers(users);
+        passInput.value = "";
+        await startOtp(email, name);
+        return;
+      }
+
+      if(!found){
+        if(msg) msg.textContent = "Account nahi mila. Pehle Create Account karo.";
+        return;
+      }
+
+      if(!found.passHash){
+        if(msg) msg.textContent = "Purana account OTP wala nahi hai. Gmail se naya account banao.";
+        return;
+      }
+
+      var enteredHash = await hashPassword(pass, found.salt || "");
+
+      if(enteredHash !== found.passHash){
+        passInput.value = "";
+        if(msg) msg.textContent = "Password ghalat hai.";
+        return;
+      }
+
+      passInput.value = "";
+
+      if(msg){
+        msg.style.color = "#2ca01c";
+        msg.textContent = "Password sahi hai. Gmail par OTP bheja ja raha hai...";
+      }
+
+      await startOtp(email, found.name);
+    };
+  }
+
+  window.addEventListener("load", function(){
+    setupOtpButtons();
+
+    setTimeout(setupLogin, 2600);
+    setTimeout(setupLogin, 4000);
+
+    if(
+      localStorage.getItem("saqlain_logged_in_user") &&
+      sessionStorage.getItem("saqlain_otp_verified") !== "1"
+    ){
+      localStorage.removeItem("saqlain_logged_in_user");
+      setTimeout(function(){ location.reload(); }, 500);
+    }
+  });
+})();
+</script>
 </body>
 </html>
