@@ -2684,5 +2684,314 @@ if ("serviceWorker" in navigator) {
   });
 })();
 </script>
+  <style>
+.configCard{background:#fff;border:1px solid #e2e2e2;border-radius:14px;padding:18px;margin-bottom:16px}
+.configCard h3{margin:0 0 6px;color:#243444}
+.configCard p{margin:0 0 16px;color:#777;font-size:14px}
+.configGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.configGrid label{font-size:14px;font-weight:bold;color:#444}
+.configGrid input,.configGrid select,.configGrid textarea{width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border:1px solid #ccc;border-radius:9px;font-size:15px;background:#fff}
+.configCheck{display:flex;align-items:center;gap:10px;background:#fbfbfc;border:1px solid #eee;border-radius:10px;padding:13px}
+.configCheck input{width:20px;height:20px;margin:0}
+.configBtn{border:0;border-radius:9px;padding:12px 16px;background:#2ca01c;color:#fff;font-weight:bold;margin:6px 6px 0 0}
+.configBtn.dark{background:#243444}
+.configBtn.purple{background:#714b67}
+.configBtn.red{background:#c62828}
+#configMsg{color:#2ca01c;font-weight:bold;margin-top:12px;min-height:20px}
+</style>
+
+<script>
+(function(){
+  function addConfiguration(){
+    var wrap = document.getElementById("settingsWrap");
+    if(!wrap || document.getElementById("completeConfiguration")) return;
+
+    var box = document.createElement("div");
+    box.id = "completeConfiguration";
+    box.innerHTML = `
+      <div class="configCard">
+        <h3>⚙️ Complete Configuration</h3>
+        <p>Ye saari configuration isi mobile par save hogi. Bhar kar neeche Save Configuration dabana hai.</p>
+      </div>
+
+      <div class="configCard">
+        <h3>🌐 General Configuration</h3>
+        <div class="configGrid">
+          <label>Company Name<input data-config="companyName" placeholder="Saqlain Accounting Pro"></label>
+          <label>Country<input data-config="country" placeholder="United Arab Emirates"></label>
+          <label>City<input data-config="city" placeholder="Dubai"></label>
+          <label>Language
+            <select data-config="language">
+              <option>English</option><option>Urdu</option><option>Arabic</option><option>Hindi</option>
+            </select>
+          </label>
+          <label>Currency
+            <select data-config="currency">
+              <option>AED</option><option>PKR</option><option>USD</option><option>SAR</option><option>INR</option>
+            </select>
+          </label>
+          <label>Date Format
+            <select data-config="dateFormat">
+              <option>DD/MM/YYYY</option><option>MM/DD/YYYY</option><option>YYYY-MM-DD</option>
+            </select>
+          </label>
+          <label>Time Zone<input data-config="timeZone" placeholder="Asia/Dubai"></label>
+          <label class="configCheck"><input type="checkbox" data-config="multiCompany"> Multi Company</label>
+          <label class="configCheck"><input type="checkbox" data-config="multiCurrency"> Multi Currency</label>
+        </div>
+      </div>
+
+      <div class="configCard">
+        <h3>🧾 Sales & Invoicing Configuration</h3>
+        <div class="configGrid">
+          <label>Invoice Prefix<input data-config="invoicePrefix" placeholder="INV-"></label>
+          <label>Quotation Prefix<input data-config="quotationPrefix" placeholder="QT-"></label>
+          <label>Default Tax / VAT %<input type="number" data-config="salesTax" placeholder="5"></label>
+          <label>Payment Terms Days<input type="number" data-config="paymentTerms" placeholder="30"></label>
+          <label>Default Salesperson<input data-config="salesperson" placeholder="Salesperson name"></label>
+          <label>Invoice Footer Note<textarea data-config="invoiceNote" rows="3" placeholder="Thank you for your business"></textarea></label>
+          <label class="configCheck"><input type="checkbox" data-config="discount"> Discount Allowed</label>
+          <label class="configCheck"><input type="checkbox" data-config="creditNote"> Credit Notes</label>
+          <label class="configCheck"><input type="checkbox" data-config="onlinePayment"> Online Payment</label>
+          <label class="configCheck"><input type="checkbox" data-config="invoiceReminder"> Invoice Reminder</label>
+        </div>
+      </div>
+
+      <div class="configCard">
+        <h3>🛒 Purchase Configuration</h3>
+        <div class="configGrid">
+          <label>Purchase Prefix<input data-config="purchasePrefix" placeholder="PO-"></label>
+          <label>Vendor Bill Prefix<input data-config="vendorBillPrefix" placeholder="BILL-"></label>
+          <label>Purchase Tax %<input type="number" data-config="purchaseTax" placeholder="5"></label>
+          <label>Approval Limit<input type="number" data-config="approvalLimit" placeholder="10000"></label>
+          <label class="configCheck"><input type="checkbox" data-config="purchaseApproval"> Purchase Approval Required</label>
+          <label class="configCheck"><input type="checkbox" data-config="vendorPriceList"> Vendor Price List</label>
+          <label class="configCheck"><input type="checkbox" data-config="purchaseReminder"> Purchase Reminder</label>
+        </div>
+      </div>
+
+      <div class="configCard">
+        <h3>📦 Inventory Configuration</h3>
+        <div class="configGrid">
+          <label>Warehouse Name<input data-config="warehouse" placeholder="Main Warehouse"></label>
+          <label>Low Stock Alert Qty<input type="number" data-config="lowStockQty" placeholder="10"></label>
+          <label>Product Category<input data-config="productCategory" placeholder="General"></label>
+          <label>Barcode Prefix<input data-config="barcodePrefix" placeholder="BAR-"></label>
+          <label class="configCheck"><input type="checkbox" data-config="stockTracking"> Stock Tracking</label>
+          <label class="configCheck"><input type="checkbox" data-config="lowStockAlert"> Low Stock Alert</label>
+          <label class="configCheck"><input type="checkbox" data-config="barcode"> Barcode</label>
+          <label class="configCheck"><input type="checkbox" data-config="multiWarehouse"> Multi Warehouse</label>
+        </div>
+      </div>
+
+      <div class="configCard">
+        <h3>💰 Accounting Configuration</h3>
+        <div class="configGrid">
+          <label>Fiscal Year Start<input type="date" data-config="fiscalStart"></label>
+          <label>Fiscal Year End<input type="date" data-config="fiscalEnd"></label>
+          <label>Chart of Accounts
+            <select data-config="chartOfAccounts">
+              <option>General</option><option>UAE</option><option>Pakistan</option><option>India</option><option>Saudi Arabia</option>
+            </select>
+          </label>
+          <label>Default Bank Account<input data-config="bankAccount" placeholder="Bank name / account"></label>
+          <label>Default Cash Account<input data-config="cashAccount" placeholder="Cash"></label>
+          <label>Rounding
+            <select data-config="rounding">
+              <option>No Rounding</option><option>Round to 1</option><option>Round to 0.5</option>
+            </select>
+          </label>
+          <label class="configCheck"><input type="checkbox" data-config="bankReconciliation"> Bank Reconciliation</label>
+          <label class="configCheck"><input type="checkbox" data-config="budget"> Budget Management</label>
+          <label class="configCheck"><input type="checkbox" data-config="analyticAccounting"> Analytic Accounting</label>
+        </div>
+      </div>
+
+      <div class="configCard">
+        <h3>🔐 Users & Security Configuration</h3>
+        <div class="configGrid">
+          <label>Minimum Password Length<input type="number" data-config="passwordLength" placeholder="4"></label>
+          <label>Session Timeout Minutes<input type="number" data-config="sessionTimeout" placeholder="60"></label>
+          <label>Default User Role
+            <select data-config="defaultRole">
+              <option>Admin</option><option>Accountant</option><option>Salesperson</option><option>Viewer</option>
+            </select>
+          </label>
+          <label class="configCheck"><input type="checkbox" data-config="allowCreateAccount"> Allow Create Account</label>
+          <label class="configCheck"><input type="checkbox" data-config="allowForgotPassword"> Allow Forgot Password</label>
+          <label class="configCheck"><input type="checkbox" data-config="showLogout"> Show Logout Button</label>
+        </div>
+      </div>
+
+      <div class="configCard">
+        <h3>📧 Email & Notifications</h3>
+        <div class="configGrid">
+          <label>Company Email<input data-config="companyEmail" placeholder="company@email.com"></label>
+          <label>WhatsApp Number<input data-config="whatsapp" placeholder="+971..."></label>
+          <label>Reminder Days Before Due<input type="number" data-config="reminderDays" placeholder="3"></label>
+          <label class="configCheck"><input type="checkbox" data-config="emailNotification"> Email Notifications</label>
+          <label class="configCheck"><input type="checkbox" data-config="whatsappNotification"> WhatsApp Notifications</label>
+          <label class="configCheck"><input type="checkbox" data-config="paymentReminder"> Payment Reminder</label>
+        </div>
+      </div>
+
+      <div class="configCard">
+        <h3>💾 Backup & Automation</h3>
+        <div class="configGrid">
+          <label>Auto Backup
+            <select data-config="autoBackup">
+              <option>Off</option><option>Daily</option><option>Weekly</option><option>Monthly</option>
+            </select>
+          </label>
+          <label>Dashboard Default
+            <select data-config="dashboardDays">
+              <option value="30">Last 30 Days</option>
+              <option value="90">Last 90 Days</option>
+              <option value="365">Last 365 Days</option>
+              <option value="99999">All Time</option>
+            </select>
+          </label>
+          <label>Theme Color<input type="color" data-config="themeColor" value="#2ca01c"></label>
+          <label class="configCheck"><input type="checkbox" data-config="offlineMode"> Offline Mode</label>
+          <label class="configCheck"><input type="checkbox" data-config="autoSave"> Auto Save</label>
+        </div>
+      </div>
+
+      <div class="configCard">
+        <h3>🛠️ Advanced Configuration</h3>
+        <div class="configGrid">
+          <label>App Name<input data-config="appName" placeholder="Saqlain Accounting"></label>
+          <label>App Version<input data-config="appVersion" placeholder="1.0"></label>
+          <label>Developer Mode
+            <select data-config="developerMode">
+              <option>Off</option><option>On</option>
+            </select>
+          </label>
+          <label>Custom Note<textarea data-config="customNote" rows="3" placeholder="Apni marzi ki note likho"></textarea></label>
+        </div>
+
+        <button class="configBtn" id="saveConfigBtn">💾 Save Complete Configuration</button>
+        <button class="configBtn dark" id="exportConfigBtn">⬇️ Export Configuration</button>
+        <button class="configBtn purple" id="importConfigBtn">⬆️ Import Configuration</button>
+        <button class="configBtn red" id="resetConfigBtn">↩️ Reset Configuration</button>
+        <input type="file" id="configFile" accept=".json" style="display:none">
+        <div id="configMsg"></div>
+      </div>
+    `;
+
+    wrap.appendChild(box);
+
+    var msg = document.getElementById("configMsg");
+
+    function getConfig(){
+      try{return JSON.parse(localStorage.getItem("saqlain_complete_config_v1") || "{}");}
+      catch(e){return {};}
+    }
+
+    function loadConfig(){
+      var config = getConfig();
+      box.querySelectorAll("[data-config]").forEach(function(el){
+        var key = el.getAttribute("data-config");
+        if(config[key] === undefined) return;
+        if(el.type === "checkbox") el.checked = !!config[key];
+        else el.value = config[key];
+      });
+      applyConfig(config);
+    }
+
+    function collectConfig(){
+      var config = {};
+      box.querySelectorAll("[data-config]").forEach(function(el){
+        var key = el.getAttribute("data-config");
+        config[key] = el.type === "checkbox" ? el.checked : el.value;
+      });
+      return config;
+    }
+
+    function applyConfig(config){
+      if(config.appName) document.title = config.appName;
+
+      if(config.themeColor){
+        ["settingsBtn","dashToggleBtn"].forEach(function(id){
+          var btn = document.getElementById(id);
+          if(btn) btn.style.background = config.themeColor;
+        });
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if(meta) meta.setAttribute("content", config.themeColor);
+      }
+
+      var logoutBtn = document.getElementById("logoutBtn");
+      if(logoutBtn && config.showLogout === false){
+        logoutBtn.style.display = "none";
+      }
+    }
+
+    document.getElementById("saveConfigBtn").onclick = function(){
+      var config = collectConfig();
+      localStorage.setItem("saqlain_complete_config_v1", JSON.stringify(config));
+      applyConfig(config);
+      msg.textContent = "✅ Complete configuration save ho gayi hai.";
+    };
+
+    document.getElementById("exportConfigBtn").onclick = function(){
+      var config = collectConfig();
+      var blob = new Blob([JSON.stringify(config, null, 2)], {type:"application/json"});
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "saqlain-configuration.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+
+    var fileInput = document.getElementById("configFile");
+
+    document.getElementById("importConfigBtn").onclick = function(){
+      fileInput.click();
+    };
+
+    fileInput.onchange = function(){
+      var file = fileInput.files[0];
+      if(!file) return;
+      var reader = new FileReader();
+      reader.onload = function(){
+        try{
+          var config = JSON.parse(reader.result);
+          localStorage.setItem("saqlain_complete_config_v1", JSON.stringify(config));
+          loadConfig();
+          msg.textContent = "✅ Configuration import ho gayi hai.";
+        }catch(e){
+          alert("Ye sahi configuration file nahi hai.");
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    document.getElementById("resetConfigBtn").onclick = function(){
+      if(!confirm("Pakka complete configuration reset karni hai?")) return;
+      localStorage.removeItem("saqlain_complete_config_v1");
+      box.querySelectorAll("[data-config]").forEach(function(el){
+        if(el.type === "checkbox") el.checked = false;
+        else if(el.type === "color") el.value = "#2ca01c";
+        else el.value = "";
+      });
+      msg.textContent = "Configuration reset ho gayi hai.";
+    };
+
+    loadConfig();
+  }
+
+  window.addEventListener("load", function(){
+    setTimeout(addConfiguration, 800);
+    setTimeout(addConfiguration, 1800);
+  });
+
+  var oldSettingsBtn = document.getElementById("settingsBtn");
+  if(oldSettingsBtn){
+    oldSettingsBtn.addEventListener("click", function(){
+      setTimeout(addConfiguration, 200);
+    });
+  }
+})();
+</script>
 </body>
 </html>
