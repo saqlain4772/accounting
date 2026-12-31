@@ -7871,5 +7871,232 @@ document.addEventListener("DOMContentLoaded",function(){
   },7500);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    var exact={
+      "Purchato - Supplier to Kharidari":"Purchase - Buy from Supplier",
+      "Purchase - Supplier se Kharidari":"Purchase - Buy from Supplier",
+      "Purchato Account Name":"Purchase Account Name",
+      "Kya kharida":"What Was Purchased",
+      "Cash Diya - Petty Cash":"Cash Paid - Petty Cash",
+      "Bank se Diya - Business Bank":"Paid from Bank - Business Bank",
+      "Bank to Diya - Business Bank":"Paid from Bank - Business Bank",
+      "Credit - Udhar, Baad me Dena Hai":"Credit - Pay Later",
+      "Credit - Udhar, Baad me Milega":"Credit - Receive Later",
+      "Cash Mila - Petty Cash":"Cash Received - Petty Cash",
+      "Bank me Mila - Business Bank":"Received in Bank - Business Bank",
+      "Save Purchato":"Save Purchase",
+      "Abhi koi Purchato save nahi hai":"No Purchases Saved Yet",
+      "Abhi koi Purchase save nahi hai":"No Purchases Saved Yet",
+      "Customer ka naam likho":"Enter Customer Name",
+      "Supplier ka naam likho":"Enter Supplier Name",
+      "Naam likho":"Enter Name",
+      "Item ka naam":"Item Name",
+      "Misal: Deira, Dubai":"Example: Deira, Dubai",
+      "Misal: Dubai Branch":"Example: Dubai Branch",
+      "Misal: Maal wapas aaya":"Example: Goods Returned",
+      "Amount (VAT ke baghair)":"Amount (Excluding VAT)",
+      "Abhi koi Credit Note ya Debit Note nahi bana":
+        "No Credit Note or Debit Note Created Yet",
+      "Abhi koi statement upload nahi hui":"No Statement Uploaded Yet",
+      "Koi draft entry nahi hai":"No Draft Entries",
+      "Is date me koi entry nahi":"No Entries in This Date Range",
+      "Koi account nahi hai":"No Accounts",
+      "Date se Report Find Karo":"Find Report by Date",
+      "Find Karo":"Find",
+      "Saari Date":"All Dates",
+      "Draft Me Rakho":"Save as Draft",
+      "Post Karo":"Post",
+      "Statement Parho":"Read Statement",
+      "Match Karke Tick Lagao":"Match and Tick",
+      "Difference Dekho":"Show Difference",
+      "Analytical Account Banao":"Create Analytical Account",
+      "Analytical Account ka Naam":"Analytical Account Name",
+      "Analytical Account select karo":"Select Analytical Account",
+      "Qisam":"Type",
+      "Entryan":"Entries",
+      "Koi nahi":"None",
+      "Excel ya PDF file select karo":"Select Excel or PDF File",
+      "Statement par likha balance":"Balance Shown on Statement",
+      "App me Bank Account Balance":"Bank Account Balance in the App",
+      "Uncleared Aana Hai":"Uncleared Receipts",
+      "Uncleared Jana Hai":"Uncleared Payments",
+      "ASSETS - Company ke paas kya hai":"ASSETS - What the Company Owns",
+      "LIABILITIES - Company ne kya dena hai":
+        "LIABILITIES - What the Company Owes",
+      "EQUITY - Owner ka Capital":"EQUITY - Owner's Capital",
+      "Output VAT - Sales par liya":"Output VAT - Charged on Sales",
+      "Input VAT - Purchase par diya":"Input VAT - Paid on Purchases",
+      "VAT Dena Hai / Wapas Lena Hai":"VAT Payable / Refundable",
+      "MATCH HO GAYI - TICK LAG GAYA":"MATCHED - TICKED",
+      "APP ME NAHI MILI - ENTRY BANANI PAREGI":
+        "NOT FOUND IN APP - ENTRY REQUIRED"
+    };
+
+    var replacements=[
+      [/Purchato/g,"Purchase"],[/Expento/g,"Expense"],
+      [/Invoito/g,"Invoice"],[/Noto/g,"Note"],
+      [/Reporto/g,"Report"],[/Accounto/g,"Account"],
+      [/Customero/g,"Customer"],[/Suppliero/g,"Supplier"],
+      [/Paymento/g,"Payment"],[/Entrio/g,"Entry"],
+      [/Balanco/g,"Balance"],[/Statmento/g,"Statement"],
+      [/Analitical/g,"Analytical"],[/Acount/g,"Account"],
+      [/Reconcilitation/g,"Reconciliation"],
+      [/Reconcilation/g,"Reconciliation"],
+      [/Statment/g,"Statement"],[/Balence/g,"Balance"],
+      [/Diffrence/g,"Difference"],[/Passward/g,"Password"],
+      [/Custmer/g,"Customer"],[/Suplier/g,"Supplier"],
+      [/Suppler/g,"Supplier"],[/Invoise/g,"Invoice"],
+      [/Recieve/g,"Receive"],[/Seperate/g,"Separate"],
+      [/Ammount/g,"Amount"],[/Quantaty/g,"Quantity"],
+      [/Discription/g,"Description"],[/Adress/g,"Address"],
+      [/Coutry/g,"Country"],[/Expence/g,"Expense"],
+      [/Liabilites/g,"Liabilities"],[/Liablities/g,"Liabilities"],
+      [/Assests/g,"Assets"],[/Equty/g,"Equity"],
+      [/Capitol/g,"Capital"],[/Jurnal/g,"Journal"],
+      [/Vouchar/g,"Voucher"],[/Recipt/g,"Receipt"],
+      [/Payement/g,"Payment"],[/Sallery/g,"Salary"],
+      [/Salaries & Wages/g,"Salaries and Wages"],
+      [/Profit & Loss/g,"Profit and Loss"],
+      [/Credit & Debit Notes/g,"Credit and Debit Notes"],
+      [/Customers, Suppliers & Purchases/g,
+       "Customers, Suppliers and Purchases"],
+      [/Company Settings & Backup/g,"Company Settings and Backup"],
+      [/Financial Reports & VAT/g,"Financial Reports and VAT"],
+      [/Assets & Liabilities Report/g,"Assets and Liabilities Report"],
+      [/Supplier se Kharidari/g,"Buy from Supplier"],
+      [/Supplier to Kharidari/g,"Buy from Supplier"],
+      [/Kharidari/g,"Purchase"],[/kharida/g,"purchased"],
+      [/Cash Diya/g,"Cash Paid"],[/Bank se Diya/g,"Paid from Bank"],
+      [/Bank to Diya/g,"Paid from Bank"],
+      [/Cash Mila/g,"Cash Received"],[/Bank me Mila/g,"Received in Bank"],
+      [/Baad me Dena Hai/g,"Pay Later"],
+      [/Baad me Milega/g,"Receive Later"],
+      [/Udhar/g,"Credit"],[/Maal wapas aaya/g,"Goods Returned"],
+      [/maal wapas/g,"goods returned"],
+      [/Customer ko do jab/g,"Issue to a customer when"],
+      [/Supplier ko do jab/g,"Issue to a supplier when"],
+      [/price kam ho/g,"the price is reduced"],
+      [/Sales kam ho jayegi/g,"Sales will decrease"],
+      [/Purchase kam ho jayegi/g,"Purchases will decrease"],
+      [/kharida hua/g,"purchased"],[/wapas bhejo/g,"are returned"],
+      [/wapas aaye/g,"are returned"],
+      [/Abhi koi/g,"No"],[/save nahi hai/g,"saved yet"],
+      [/nahi hai/g,"not available"],[/nahi bana/g,"not created yet"],
+      [/nahi hui/g,"not done yet"],[/nahi mili/g,"not found"],
+      [/ho gaya/g,"completed"],[/ho gayi/g,"completed"],
+      [/save ho gaya/g,"saved successfully"],
+      [/update ho gaya/g,"updated successfully"],
+      [/delete ho gaya/g,"deleted successfully"],
+      [/likho/g,"enter"],[/Likho/g,"Enter"],
+      [/select karo/g,"select"],[/Select karo/g,"Select"],
+      [/dabao/g,"click"],[/Dabao/g,"Click"],
+      [/banao/g,"create"],[/Banao/g,"Create"],
+      [/dekh sakte ho/g,"you can view"],
+      [/nazar aayega/g,"will appear"],
+      [/nazar aayegi/g,"will appear"],
+      [/chahiye/g,"is required"],
+      [/kam se kam/g,"at least"],
+      [/ek line rehni/g,"one line must remain"],
+      [/pehle se bana hua hai/g,"already exists"],
+      [/Page dobara khulay ga/g,"The page will reload"],
+      [/hisaab me aa jayegi/g,"will be included in the accounts"],
+      [/hisaab me aa gaya hai/g,"has been included in the accounts"],
+      [/hisaab/g,"accounts"],[/entryan/g,"entries"],
+      [/Entryan/g,"Entries"],[/Qisam/g,"Type"],
+      [/Misal:/g,"Example:"],[/misal:/g,"example:"],
+      [/ke baghair/g,"excluding"],[/ke saath/g,"with"],
+      [/ke liye/g,"for"],[/par liya/g,"charged"],
+      [/par diya/g,"paid"],[/Dena Hai/g,"Payable"],
+      [/Wapas Lena Hai/g,"Refundable"],
+      [/Aana Hai/g,"Receipts"],[/Jana Hai/g,"Payments"],
+      [/Shop No 1/g,"Shop No. 1"],
+      [/Note No(?!\.)/g,"Note No."],
+      [/login with the new password/g,"log in with the new password"],
+      [/able to login/g,"able to log in"],
+      [/These entries are not included in the accounts not yet\./g,
+       "These entries are not included in the accounts yet."],
+      [/The app bank balance and statement balance are equal\./g,
+       "The bank balance in the app and the statement balance are equal."],
+      [/Report matched\. Difference is zero\./g,
+       "The report is matched. The difference is zero."],
+      [/Entry saved as draft\./g,"Entry saved as a draft."],
+      [/Invoice saved as draft\./g,"Invoice saved as a draft."],
+      [/Invoice saved\. Number:/g,"Invoice saved successfully. Number:"],
+      [/No Purchase saved yet/g,"No Purchases Saved Yet"],
+      [/No Expense saved yet/g,"No Expenses Saved Yet"],
+      [/No Invoice saved yet/g,"No Invoices Saved Yet"]
+    ];
+
+    function correct(text){
+      if(!text)return text;
+      var trimmed=text.trim();
+      if(exact[trimmed])return text.replace(trimmed,exact[trimmed]);
+      var out=text;
+      replacements.forEach(function(pair){
+        out=out.replace(pair[0],pair[1]);
+      });
+      return out;
+    }
+
+    var busy=false;
+    function correctPage(){
+      if(busy)return;
+      busy=true;
+
+      var walker=document.createTreeWalker(
+        document.body,NodeFilter.SHOW_TEXT,null,false
+      );
+      var node;
+      while(node=walker.nextNode()){
+        if(node.parentNode&&
+          ["SCRIPT","STYLE"].indexOf(node.parentNode.nodeName)!==-1)continue;
+        var changed=correct(node.nodeValue);
+        if(changed!==node.nodeValue)node.nodeValue=changed;
+      }
+
+      document.querySelectorAll("[placeholder]").forEach(function(el){
+        el.placeholder=correct(el.placeholder);
+      });
+      document.querySelectorAll("option").forEach(function(el){
+        el.textContent=correct(el.textContent);
+      });
+      document.querySelectorAll("button").forEach(function(el){
+        el.textContent=correct(el.textContent);
+      });
+
+      busy=false;
+    }
+
+    var oldAlert=window.alert;
+    window.alert=function(message){
+      oldAlert(correct(String(message)));
+      setTimeout(correctPage,300);
+    };
+    var oldConfirm=window.confirm;
+    window.confirm=function(message){
+      return oldConfirm(correct(String(message)));
+    };
+
+    correctPage();
+    setTimeout(correctPage,700);
+    setTimeout(correctPage,1600);
+    setTimeout(correctPage,3000);
+
+    new MutationObserver(function(){
+      setTimeout(correctPage,250);
+    }).observe(document.body,{childList:true,subtree:true});
+
+    document.querySelectorAll(".menu li").forEach(function(li){
+      li.addEventListener("click",function(){
+        setTimeout(correctPage,400);
+        setTimeout(correctPage,1000);
+        setTimeout(correctPage,1800);
+      });
+    });
+  },9000);
+});
+  </script>
 </body>
 </html>
