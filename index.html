@@ -4064,5 +4064,159 @@ document.addEventListener("DOMContentLoaded",function(){
   clearJVLines();
 });
 </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  var journal=document.getElementById("journal");
+  if(!journal)return;
+  var oldPanel=journal.querySelector(".panel");
+  if(!oldPanel)return;
+
+  var accountOptions=document.getElementById("jv-dr").innerHTML;
+  var today=new Date().toISOString().split("T")[0];
+
+  oldPanel.innerHTML=
+    '<div class="panel-head"><h3>Journal Entry</h3></div>'+
+    '<div style="overflow-x:auto"><table><thead><tr>'+
+    '<th>Sr No</th><th>Date</th><th>Account</th><th>Description</th>'+
+    '<th class="num">Debit</th><th class="num">Credit</th><th>Action</th>'+
+    '</tr></thead><tbody id="jv-lines"></tbody></table></div>'+
+    '<div style="margin-top:12px">'+
+    '<button class="btn-blue" onclick="addJVLine()">+ Add Line</button>'+
+    '<button class="btn-green" onclick="saveJVTable()">Save Journal Entry</button>'+
+    '<button class="btn-dark" onclick="clearJVLines()">Clear Lines</button></div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:18px;margin-top:14px;font-size:15px">'+
+    '<div><b>Total Debit:</b> AED <span id="jv-total-dr">0.00</span></div>'+
+    '<div><b>Total Credit:</b> AED <span id="jv-total-cr">0.00</span></div>'+
+    '<div><b>Difference:</b> AED <span id="jv-diff">0.00</span></div></div>'+
+    '<p id="jv-msg" style="font-weight:bold"></p>'+
+    '<div style="display:none">'+
+    '<input type="date" id="jv-date" value="'+today+'">'+
+    '<select id="jv-dr">'+accountOptions+'</select>'+
+    '<select id="jv-cr">'+accountOptions+'</select>'+
+    '<input type="number" id="jv-amt"><input type="text" id="jv-memo">'+
+    '<button id="btn-save-jv">Post Journal Entry</button></div>';
+
+  window.addJVLine=function(){
+    var tr=document.createElement("tr");
+    tr.innerHTML=
+      '<td class="jv-sr" style="text-align:center;font-weight:bold"></td>'+
+      '<td><input type="date" class="jv-line-date" value="'+today+'"></td>'+
+      '<td><select class="jv-line-acc">'+accountOptions+'</select></td>'+
+      '<td><input type="text" class="jv-line-desc" placeholder="Description"></td>'+
+      '<td><input type="number" class="jv-line-dr" placeholder="0" oninput="calcJVTable()"></td>'+
+      '<td><input type="number" class="jv-line-cr" placeholder="0" oninput="calcJVTable()"></td>'+
+      '<td><button class="btn-red" onclick="deleteJVLine(this)">Delete</button></td>';
+    document.getElementById("jv-lines").appendChild(tr);
+    renumberJVLines();calcJVTable();
+  };
+
+  window.deleteJVLine=function(btn){
+    if(document.querySelectorAll("#jv-lines tr").length<=1){
+      alert("Kam se kam ek line rehni chahiye");return;
+    }
+    btn.closest("tr").remove();renumberJVLines();calcJVTable();
+  };
+
+  function renumberJVLines(){
+    document.querySelectorAll("#jv-lines tr").forEach(function(row,i){
+      row.querySelector(".jv-sr").innerText=i+1;
+    });
+  }
+
+  window.clearJVLines=function(){
+    document.getElementById("jv-lines").innerHTML="";
+    addJVLine();addJVLine();
+    document.getElementById("jv-msg").innerText="";
+  };
+
+  function readJVLines(){
+    var lines=[];
+    document.querySelectorAll("#jv-lines tr").forEach(function(row){
+      lines.push({
+        date:row.querySelector(".jv-line-date").value,
+        acc:row.querySelector(".jv-line-acc").value,
+        desc:row.querySelector(".jv-line-desc").value.trim(),
+        dr:parseFloat(row.querySelector(".jv-line-dr").value)||0,
+        cr:parseFloat(row.querySelector(".jv-line-cr").value)||0
+      });
+    });
+    return lines;
+  }
+
+  window.calcJVTable=function(){
+    var dr=0,cr=0;
+    readJVLines().forEach(function(l){dr+=l.dr;cr+=l.cr});
+    document.getElementById("jv-total-dr").innerText=dr.toFixed(2);
+    document.getElementById("jv-total-cr").innerText=cr.toFixed(2);
+    document.getElementById("jv-diff").innerText=Math.abs(dr-cr).toFixed(2);
+    var msg=document.getElementById("jv-msg");
+    if(dr===0&&cr===0)msg.innerText="";
+    else if(Math.abs(dr-cr)<0.01){
+      msg.style.color="#166534";
+      msg.innerText="Debit aur Credit barabar hain. Entry save kar sakte ho.";
+    }else{
+      msg.style.color="#dc2626";
+      msg.innerText="Debit aur Credit barabar nahi hain.";
+    }
+  };
+
+  window.saveJVTable=function(){
+    var lines=readJVLines().filter(function(l){
+      return l.dr>0||l.cr>0||l.desc;
+    });
+    if(lines.length<2){alert("Kam se kam 2 lines chahiye");return;}
+
+    var totalDr=0,totalCr=0;
+    for(var i=0;i<lines.length;i++){
+      if(lines[i].dr>0&&lines[i].cr>0){
+        alert("Line "+(i+1)+" me Debit ya Credit, sirf ek likho");return;
+      }
+      if(lines[i].dr===0&&lines[i].cr===0){
+        alert("Line "+(i+1)+" me Debit ya Credit amount likho");return;
+      }
+      totalDr+=lines[i].dr;totalCr+=lines[i].cr;
+    }
+    if(Math.abs(totalDr-totalCr)>=0.01){
+      alert("Debit aur Credit barabar nahi hain. Entry save nahi hogi");return;
+    }
+
+    var ledger=[];
+    try{ledger=JSON.parse(localStorage.getItem("qbfull_ledger")||"[]");}
+    catch(e){ledger=[];}
+
+    var debits=lines.filter(function(l){return l.dr>0}).map(function(l){
+      return {acc:l.acc,desc:l.desc,date:l.date,left:l.dr};
+    });
+    var credits=lines.filter(function(l){return l.cr>0}).map(function(l){
+      return {acc:l.acc,desc:l.desc,date:l.date,left:l.cr};
+    });
+
+    var di=0,ci=0;
+    while(di<debits.length&&ci<credits.length){
+      var amt=Math.min(debits[di].left,credits[ci].left);
+      var jvNo="JV-"+(ledger.filter(function(x){
+        return x.ref&&x.ref.startsWith("JV-");
+      }).length+101);
+
+      ledger.push({
+        date:debits[di].date||credits[ci].date,
+        ref:jvNo,type:"Journal",
+        memo:debits[di].desc||credits[ci].desc||"Journal Entry",
+        dr:debits[di].acc,cr:credits[ci].acc,amount:amt
+      });
+
+      debits[di].left-=amt;credits[ci].left-=amt;
+      if(debits[di].left<0.01)di++;
+      if(credits[ci].left<0.01)ci++;
+    }
+
+    localStorage.setItem("qbfull_ledger",JSON.stringify(ledger));
+    alert("Journal Entry save ho gayi hai");
+    location.reload();
+  };
+
+  clearJVLines();
+});
+</script>
 </body>
 </html>
