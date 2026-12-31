@@ -1527,5 +1527,110 @@ if ("serviceWorker" in navigator) {
   }
 })();
 </script>
+  <script>
+(function(){
+  var authBox = document.getElementById("authBox");
+  var authMsg = document.getElementById("authMsg");
+  if(!authBox) return;
+
+  var forgotBtn = document.createElement("button");
+  forgotBtn.textContent = "Forgot Account / Password Reset";
+  forgotBtn.style.cssText = "width:100%;margin-top:4px;padding:12px;border:0;background:none;color:#555;font-size:15px;font-weight:bold;text-decoration:underline";
+  authBox.appendChild(forgotBtn);
+
+  function getUsers(){
+    try { return JSON.parse(localStorage.getItem("saqlain_users_v1") || "[]"); }
+    catch(e){ return []; }
+  }
+
+  function saveUsers(users){
+    localStorage.setItem("saqlain_users_v1", JSON.stringify(users));
+  }
+
+  forgotBtn.onclick = function(){
+    var users = getUsers();
+
+    if(!users.length){
+      authMsg.textContent = "Is mobile par koi account bana hi nahi hai. Pehle Create Account karo.";
+      return;
+    }
+
+    var choice = prompt(
+      "Kya karna hai?\n\n1 likho = Forgot Account, mera account konsa hai\n2 likho = Password Reset, naya password lagana hai"
+    );
+
+    if(choice === "1"){
+      var list = "Is mobile par ye account bane hain:\n\n";
+      for(var i=0;i<users.length;i++){
+        list += (i+1) + ". " + users[i].name + "\n    " + users[i].user + "\n\n";
+      }
+      list += "Ab Login me yehi email/mobile aur apna password likho.";
+      alert(list);
+      return;
+    }
+
+    if(choice === "2"){
+      var user = prompt("Apna email ya mobile number likho, jo account banate waqt likha tha:");
+      if(!user) return;
+      user = user.trim().toLowerCase();
+
+      var found = null;
+      for(var j=0;j<users.length;j++){
+        if(users[j].user === user){ found = users[j]; break; }
+      }
+
+      if(!found){
+        alert("Ye account nahi mila. Sahi email ya mobile number likho.\n\nAccount dekhne ke liye Forgot Account wala option 1 use karo.");
+        return;
+      }
+
+      var name = prompt("Pakka karne ke liye apna naam likho, jo account banate waqt likha tha:");
+      if(!name) return;
+
+      if(name.trim().toLowerCase() !== found.name.trim().toLowerCase()){
+        alert("Naam sahi nahi hai. Password reset nahi hua.");
+        return;
+      }
+
+      var newPass = prompt("Naya password likho. Kam se kam 4 harf ka ho:");
+      if(!newPass) return;
+
+      if(newPass.length < 4){
+        alert("Password bohat chota hai. Kam se kam 4 harf ka rakho.");
+        return;
+      }
+
+      var confirmPass = prompt("Naya password dobara likho:");
+      if(confirmPass !== newPass){
+        alert("Dono password ek jaise nahi hain. Dobara try karo.");
+        return;
+      }
+
+      found.pass = newPass;
+      saveUsers(users);
+      localStorage.removeItem("saqlain_logged_in_user");
+      alert("Password reset ho gaya hai.\n\nAb Login me apna email/mobile aur naya password likho.");
+      authMsg.style.color = "#2ca01c";
+      authMsg.textContent = "Password reset ho gaya. Ab naya password likh kar Login karo.";
+      return;
+    }
+
+    if(choice !== null){
+      alert("Sirf 1 ya 2 likho.");
+    }
+  };
+
+  var logoutBtn = document.getElementById("logoutBtn");
+  if(logoutBtn){
+    logoutBtn.textContent = "Logout";
+    logoutBtn.onclick = function(){
+      if(confirm("Logout karna hai? Dobara password likhna parega.")){
+        localStorage.removeItem("saqlain_logged_in_user");
+        location.reload();
+      }
+    };
+  }
+})();
+</script>
 </body>
 </html>
