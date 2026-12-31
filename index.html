@@ -7388,5 +7388,197 @@ document.addEventListener("DOMContentLoaded",function(){
   },5800);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    var fix={
+      "Date to Report Find":"Find Report by Date",
+      "Find Report by Date":"Find Report by Date",
+      "All Dates":"All Dates",
+      "Upload Bank Statement - Excel or PDF":"Upload Bank Statement - Excel or PDF",
+      "Select Excel or PDF file":"Select Excel or PDF File",
+      "Read Statement":"Read Statement",
+      "Match and Tick":"Match and Tick",
+      "Bank Account and Bank Statement Difference":
+        "Difference Between Bank Account and Bank Statement",
+      "Bank Account Balance in App":"Bank Account Balance in the App",
+      "Uncleared Receipts":"Uncleared Receipts",
+      "Uncleared Payments":"Uncleared Payments",
+      "Show Difference":"Show Difference",
+      "Draft Entries - Pending Entries":"Draft Entries - Pending Entries",
+      "Save as Draft":"Save as Draft",
+      "Create Analytical Account":"Create Analytical Account",
+      "Analytical Account Name":"Analytical Account Name",
+      "Select Analytical Account":"Select Analytical Account",
+      "Analytical Report":"Analytical Report",
+      "Credit & Debit Notes":"Credit and Debit Notes",
+      "Credit Note - Customer":"Credit Note - Customer",
+      "Debit Note - Supplier":"Debit Note - Supplier",
+      "Customer / Supplier Name":"Customer / Supplier Name",
+      "Amount (VAT ke baghair)":"Amount (Excluding VAT)",
+      "Amount (Excluding VAT)":"Amount (Excluding VAT)",
+      "Reason":"Reason",
+      "Save Note":"Save Note",
+      "Saved Notes":"Saved Notes",
+      "Note No":"Note No.",
+      "Note Type":"Note Type",
+      "Change Password":"Change Password",
+      "Current Password":"Current Password",
+      "New Password":"New Password",
+      "Confirm New Password":"Confirm New Password",
+      "Enter customer name":"Enter Customer Name",
+      "Enter Customer Name":"Enter Customer Name",
+      "Item name":"Item Name",
+      "Item Name":"Item Name",
+      "Credit - Receive Later":"Credit - Receive Later",
+      "Cash Received - Petty Cash":"Cash Received - Petty Cash",
+      "Received in Bank - Business Bank":"Received in Bank - Business Bank",
+      "Example: Deira, Dubai":"Example: Deira, Dubai",
+      "Example: Dubai Branch":"Example: Dubai Branch",
+      "Balance shown on statement":"Balance Shown on Statement",
+      "No statement uploaded yet":"No Statement Uploaded Yet",
+      "No draft entries":"No Draft Entries",
+      "No entries in this date range":"No Entries in This Date Range",
+      "No accounts":"No Accounts",
+      "MATCHED - TICKED":"MATCHED - TICKED",
+      "NOT FOUND IN APP - ENTRY REQUIRED":"NOT FOUND IN APP - ENTRY REQUIRED",
+      "ASSETS - What the company owns":"ASSETS - What the Company Owns",
+      "LIABILITIES - What the company owes":"LIABILITIES - What the Company Owes",
+      "EQUITY - Owner Capital":"EQUITY - Owner's Capital",
+      "Output VAT - Charged on Sales":"Output VAT - Charged on Sales",
+      "Input VAT - Paid on Purchases":"Input VAT - Paid on Purchases",
+      "VAT Payable / Refundable":"VAT Payable / Refundable",
+      "Naam likho":"Enter Name",
+      "Enter Name":"Enter Name",
+      "Misal: Maal wapas aaya":"Example: Goods Returned",
+      "Example: Goods Returned":"Example: Goods Returned",
+      "Abhi koi Credit Note ya Debit Note nahi bana":
+        "No Credit Note or Debit Note Created Yet",
+      "No Credit Note or Debit Note Created Yet":
+        "No Credit Note or Debit Note Created Yet",
+      "Credit Note: Customer ko do jab maal wapas aaye ya price kam ho. Sales kam ho jayegi.":
+        "Credit Note: Issue to a customer when goods are returned or the price is reduced. Sales will decrease.",
+      "Debit Note: Supplier ko do jab kharida hua maal wapas bhejo. Purchase kam ho jayegi.":
+        "Debit Note: Issue to a supplier when purchased goods are returned. Purchases will decrease."
+    };
+
+    var sentences=[
+      [/Credit Note:\s*Customer ko do jab maal wapas aaye ya price kam ho\.\s*Sales kam ho jayegi\./g,
+       "Credit Note: Issue to a customer when goods are returned or the price is reduced. Sales will decrease."],
+      [/Debit Note:\s*Supplier ko do jab kharida hua maal wapas bhejo\.\s*Purchase kam ho jayegi\./g,
+       "Debit Note: Issue to a supplier when purchased goods are returned. Purchases will decrease."],
+      [/Amount \(VAT ke baghair\)/g,"Amount (Excluding VAT)"],
+      [/Misal: Maal wapas aaya/g,"Example: Goods Returned"],
+      [/Naam likho/g,"Enter Name"],
+      [/Abhi koi Credit Note ya Debit Note nahi bana/g,
+       "No Credit Note or Debit Note Created Yet"],
+      [/Customer \/ Supplier ka naam likho/g,
+       "Enter the customer or supplier name"],
+      [/Amount likho/g,"Enter the amount"],
+      [/save ho gaya\. Number:/g,"saved successfully. Number:"],
+      [/Output VAT kam hua/g,"Output VAT reduced"],
+      [/Input VAT kam hua/g,"Input VAT reduced"],
+      [/These entries are not included in the accounts not yet\./g,
+       "These entries are not included in the accounts yet."],
+      [/When the entry is final, click Post and it will be included in the accounts\./g,
+       "When the entry is final, click Post and it will be included in the accounts."],
+      [/Select the bank statement Excel or PDF file, then click Read Statement\./g,
+       "Select the bank statement Excel or PDF file, then click Read Statement."],
+      [/Entries will appear below\. Then click Match and Tick entries found in the app will be ticked automatically in Bank Reconciliation\./g,
+       "Entries will appear below. Then click Match and Tick. Entries found in the app will be ticked automatically in Bank Reconciliation."],
+      [/Use Analytical Accounts to split entries into separate parts, such as Dubai Branch, Sharjah Branch, Project A, Shop No 1\./g,
+       "Use Analytical Accounts to split entries into separate parts, such as Dubai Branch, Sharjah Branch, Project A, or Shop No. 1."],
+      [/You will get a separate report for each part showing money in and money out\./g,
+       "You will get a separate report for each part, showing money received and money paid."],
+      [/Enter the Bank Statement Balance above to see the difference\./g,
+       "Enter the bank statement balance above to see the difference."],
+      [/Difference is zero\. The app bank balance and statement balance are equal\./g,
+       "The difference is zero. The bank balance in the app and the statement balance are equal."],
+      [/Report matched\. Difference is zero\./g,
+       "The report is matched. The difference is zero."],
+      [/There is a difference\. Profit or Loss has not been transferred to Capital yet, or an entry is missing\./g,
+       "There is a difference. Profit or loss has not been transferred to capital yet, or an entry is missing."],
+      [/Analytical Account created:/g,"Analytical Account created:"],
+      [/Entry saved as draft\./g,"Entry saved as a draft."],
+      [/Invoice saved as draft\./g,"Invoice saved as a draft."],
+      [/Invoice saved\. Number:/g,"Invoice saved successfully. Number:"],
+      [/Password changed successfully\. Next time, login with the new password\./g,
+       "Password changed successfully. Next time, log in with the new password."],
+      [/Next time you open the app, login with the new password\./g,
+       "Next time you open the app, log in with the new password."],
+      [/If you forget it, you will not be able to login\./g,
+       "If you forget it, you will not be able to log in."],
+      [/Shop No 1/g,"Shop No. 1"],
+      [/Note No(?!\.)/g,"Note No."],
+      [/Analitical/g,"Analytical"],
+      [/Analytical Acount/g,"Analytical Account"],
+      [/Reconcilitation/g,"Reconciliation"],
+      [/Reconcilation/g,"Reconciliation"],
+      [/Statment/g,"Statement"],
+      [/Balence/g,"Balance"],
+      [/Diffrence/g,"Difference"],
+      [/Passward/g,"Password"],
+      [/Custmer/g,"Customer"],
+      [/Suplier/g,"Supplier"],
+      [/Suppler/g,"Supplier"],
+      [/Invoise/g,"Invoice"],
+      [/Recieve/g,"Receive"],
+      [/Seperate/g,"Separate"],
+      [/Occured/g,"Occurred"],
+      [/Ammount/g,"Amount"],
+      [/Quantaty/g,"Quantity"],
+      [/Discription/g,"Description"],
+      [/Adress/g,"Address"],
+      [/Coutry/g,"Country"]
+    ];
+
+    function correct(text){
+      if(!text)return text;
+      var trimmed=text.trim();
+      if(fix[trimmed])return text.replace(trimmed,fix[trimmed]);
+      var out=text;
+      sentences.forEach(function(pair){
+        out=out.replace(pair[0],pair[1]);
+      });
+      return out;
+    }
+
+    var busy=false;
+    function correctPage(){
+      if(busy)return;
+      busy=true;
+      var walker=document.createTreeWalker(
+        document.body,NodeFilter.SHOW_TEXT,null,false
+      );
+      var node;
+      while(node=walker.nextNode()){
+        if(node.parentNode&&
+          ["SCRIPT","STYLE"].indexOf(node.parentNode.nodeName)!==-1)continue;
+        var changed=correct(node.nodeValue);
+        if(changed!==node.nodeValue)node.nodeValue=changed;
+      }
+      document.querySelectorAll("[placeholder]").forEach(function(el){
+        el.placeholder=correct(el.placeholder);
+      });
+      busy=false;
+    }
+
+    correctPage();
+    setTimeout(correctPage,1000);
+    setTimeout(correctPage,2000);
+
+    new MutationObserver(function(){
+      setTimeout(correctPage,250);
+    }).observe(document.body,{childList:true,subtree:true});
+
+    document.querySelectorAll(".menu li").forEach(function(li){
+      li.addEventListener("click",function(){
+        setTimeout(correctPage,500);
+        setTimeout(correctPage,1100);
+      });
+    });
+  },6500);
+});
+  </script>
 </body>
 </html>
