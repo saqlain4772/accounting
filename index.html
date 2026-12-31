@@ -4579,5 +4579,255 @@ document.addEventListener("DOMContentLoaded",function(){
   },3600);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    if(document.getElementById("payrec"))return;
+
+    var menu=document.querySelector(".menu");
+    var main=document.querySelector(".main");
+    var oldSelect=document.getElementById("jv-dr");
+    if(!menu||!main||!oldSelect)return;
+
+    var accounts=Array.from(oldSelect.options).map(function(opt){
+      return {code:opt.value,name:opt.text.replace(/^\S+\s+/,"")};
+    });
+
+    function makeList(id,items){
+      var list=document.createElement("datalist");
+      list.id=id;
+      items.forEach(function(item){
+        var o=document.createElement("option");
+        o.value=item.value;
+        o.label=item.label;
+        list.appendChild(o);
+      });
+      document.body.appendChild(list);
+    }
+
+    makeList("pr-code-list",accounts.map(function(a){
+      return {value:a.code,label:a.name};
+    }));
+    makeList("pr-name-list",accounts.map(function(a){
+      return {value:a.name,label:a.code};
+    }));
+
+    var li=document.createElement("li");
+    li.setAttribute("data-tab","payrec");
+    li.innerText="16. Payment & Received";
+    menu.appendChild(li);
+
+    var today=new Date().toISOString().split("T")[0];
+
+    var section=document.createElement("div");
+    section.id="payrec";
+    section.className="section";
+    section.innerHTML=
+      '<div class="panel">'+
+      '<div class="panel-head"><h3>Payment & Received</h3></div>'+
+      '<div class="form-grid">'+
+      '<div><label>Date</label><input type="date" id="pr-date" value="'+today+'"></div>'+
+      '<div><label>Payment / Received</label>'+
+      '<select id="pr-type">'+
+      '<option value="Received">Received - Paisa Mila</option>'+
+      '<option value="Payment">Payment - Paisa Diya</option>'+
+      '</select></div>'+
+      '<div><label>Cash / Bank Account Number</label>'+
+      '<input type="text" id="pr-cash-code" list="pr-code-list" placeholder="1010 ya 1020"></div>'+
+      '<div><label>Cash / Bank Account Name</label>'+
+      '<input type="text" id="pr-cash-name" list="pr-name-list" placeholder="Petty Cash / Bank"></div>'+
+      '<div><label>Doosra Account Number</label>'+
+      '<input type="text" id="pr-acc-code" list="pr-code-list" placeholder="Number likho"></div>'+
+      '<div><label>Doosra Account Name</label>'+
+      '<input type="text" id="pr-acc-name" list="pr-name-list" placeholder="Naam likho"></div>'+
+      '<div><label>Description</label>'+
+      '<input type="text" id="pr-desc" placeholder="Detail likho"></div>'+
+      '<div><label>Amount (AED)</label>'+
+      '<input type="number" id="pr-amt" placeholder="0"></div>'+
+      '<div style="display:flex;align-items:flex-end">'+
+      '<button class="btn-green" style="width:100%" onclick="savePayRec()">Save Karo</button></div>'+
+      '</div>'+
+      '<p id="pr-msg" style="font-weight:bold"></p>'+
+      '</div>'+
+
+      '<div class="panel">'+
+      '<div class="panel-head"><h3>Saved Payment & Received</h3></div>'+
+      '<div style="overflow-x:auto"><table><thead><tr>'+
+      '<th>Ref</th><th>Date</th><th>Payment / Received</th>'+
+      '<th>Cash / Bank</th><th>Doosra Account</th>'+
+      '<th>Description</th><th class="num">Amount</th><th>Action</th>'+
+      '</tr></thead><tbody id="pr-list"></tbody></table></div>'+
+      '</div>';
+
+    main.appendChild(section);
+
+    li.addEventListener("click",function(){
+      document.querySelectorAll(".menu li").forEach(function(x){
+        x.classList.remove("active");
+      });
+      document.querySelectorAll(".section").forEach(function(s){
+        s.classList.remove("active");
+      });
+      li.classList.add("active");
+      section.classList.add("active");
+      renderPayRec();
+    });
+
+    function findByCode(word){
+      word=word.trim().toLowerCase();
+      return accounts.find(function(a){
+        return a.code.toLowerCase()===word;
+      });
+    }
+
+    function findByName(word){
+      word=word.trim().toLowerCase();
+      return accounts.find(function(a){
+        return a.name.toLowerCase()===word;
+      })||accounts.find(function(a){
+        return a.name.toLowerCase().indexOf(word)!==-1;
+      });
+    }
+
+    function syncPair(codeId,nameId){
+      var codeInput=document.getElementById(codeId);
+      var nameInput=document.getElementById(nameId);
+
+      codeInput.addEventListener("input",function(){
+        var acc=findByCode(codeInput.value);
+        if(acc)nameInput.value=acc.name;
+      });
+
+      codeInput.addEventListener("change",function(){
+        var acc=findByCode(codeInput.value);
+        if(acc){
+          codeInput.value=acc.code;
+          nameInput.value=acc.name;
+        }
+      });
+
+      nameInput.addEventListener("input",function(){
+        var acc=findByName(nameInput.value);
+        if(acc&&acc.name.toLowerCase()===nameInput.value.trim().toLowerCase()){
+          codeInput.value=acc.code;
+        }
+      });
+
+      nameInput.addEventListener("change",function(){
+        var acc=findByName(nameInput.value);
+        if(acc){
+          codeInput.value=acc.code;
+          nameInput.value=acc.name;
+        }
+      });
+    }
+
+    syncPair("pr-cash-code","pr-cash-name");
+    syncPair("pr-acc-code","pr-acc-name");
+
+    document.getElementById("pr-cash-code").value="1010";
+    document.getElementById("pr-cash-name").value="Petty Cash";
+
+    function getLedger(){
+      try{return JSON.parse(localStorage.getItem("qbfull_ledger")||"[]");}
+      catch(e){return [];}
+    }
+
+    function accountLabel(code){
+      var acc=accounts.find(function(a){return a.code===code;});
+      return acc?acc.code+" "+acc.name:code;
+    }
+
+    window.renderPayRec=function(){
+      var ledger=getLedger().filter(function(l){
+        return l.type==="Payment"||l.type==="Received";
+      });
+
+      document.getElementById("pr-list").innerHTML=
+        ledger.slice().reverse().map(function(l){
+          var cash=l.type==="Received"?l.dr:l.cr;
+          var other=l.type==="Received"?l.cr:l.dr;
+          return "<tr>"+
+            "<td>"+l.ref+"</td>"+
+            "<td>"+l.date+"</td>"+
+            "<td><b>"+l.type+"</b></td>"+
+            "<td>"+accountLabel(cash)+"</td>"+
+            "<td>"+accountLabel(other)+"</td>"+
+            "<td>"+(l.memo||"")+"</td>"+
+            "<td class='num'>"+Number(l.amount).toFixed(2)+"</td>"+
+            "<td><button class='btn-red' onclick=\"deletePayRec('"+l.ref+"')\">Delete</button></td>"+
+          "</tr>";
+        }).join("")||
+        '<tr><td colspan="8">Abhi koi Payment ya Received save nahi hai</td></tr>';
+    };
+
+    window.deletePayRec=function(ref){
+      if(!confirm(ref+" delete kar dun?"))return;
+      var ledger=getLedger().filter(function(l){
+        return l.ref!==ref;
+      });
+      localStorage.setItem("qbfull_ledger",JSON.stringify(ledger));
+      renderPayRec();
+      alert("Delete ho gaya. Doosra page kholo ge to balance update ho jayega");
+    };
+
+    window.savePayRec=function(){
+      var date=document.getElementById("pr-date").value||today;
+      var type=document.getElementById("pr-type").value;
+      var cashCode=document.getElementById("pr-cash-code").value.trim();
+      var accCode=document.getElementById("pr-acc-code").value.trim();
+      var desc=document.getElementById("pr-desc").value.trim();
+      var amt=parseFloat(document.getElementById("pr-amt").value)||0;
+
+      if(!findByCode(cashCode)){
+        alert("Cash / Bank Account Number sahi likho, jaise 1010 ya 1020");
+        return;
+      }
+      if(!findByCode(accCode)){
+        alert("Doosra Account Number sahi likho ya naam select karo");
+        return;
+      }
+      if(cashCode===accCode){
+        alert("Cash / Bank aur Doosra Account alag hona chahiye");
+        return;
+      }
+      if(amt<=0){
+        alert("Sahi Amount likho");
+        return;
+      }
+
+      var ledger=getLedger();
+      var ref=(type==="Received"?"RCV-":"PAY-")+
+        (ledger.filter(function(l){
+          return l.ref&&l.ref.startsWith(type==="Received"?"RCV-":"PAY-");
+        }).length+101);
+
+      ledger.push({
+        date:date,
+        ref:ref,
+        type:type,
+        memo:desc||type,
+        dr:type==="Received"?cashCode:accCode,
+        cr:type==="Received"?accCode:cashCode,
+        amount:amt
+      });
+
+      localStorage.setItem("qbfull_ledger",JSON.stringify(ledger));
+
+      document.getElementById("pr-desc").value="";
+      document.getElementById("pr-amt").value="";
+
+      var msg=document.getElementById("pr-msg");
+      msg.style.color="#166534";
+      msg.innerText=type+" save ho gaya. Ref: "+ref;
+
+      renderPayRec();
+      alert(type+" save ho gaya. Ref: "+ref);
+    };
+
+    renderPayRec();
+  },1200);
+});
+  </script>
 </body>
 </html>
