@@ -8272,5 +8272,70 @@ document.addEventListener("DOMContentLoaded",function(){
   },12500);
 });
   </script>
+  <script>
+(function(){
+  if(window.flickerFixReady)return;
+  window.flickerFixReady=true;
+
+  var textDesc=Object.getOwnPropertyDescriptor(Node.prototype,"textContent");
+  if(textDesc&&textDesc.set){
+    Object.defineProperty(Node.prototype,"textContent",{
+      get:function(){return textDesc.get.call(this);},
+      set:function(value){
+        if(textDesc.get.call(this)===value)return;
+        textDesc.set.call(this,value);
+      },
+      configurable:true
+    });
+  }
+
+  var valueDesc=Object.getOwnPropertyDescriptor(Node.prototype,"nodeValue");
+  if(valueDesc&&valueDesc.set){
+    Object.defineProperty(Node.prototype,"nodeValue",{
+      get:function(){return valueDesc.get.call(this);},
+      set:function(value){
+        if(valueDesc.get.call(this)===value)return;
+        valueDesc.set.call(this,value);
+      },
+      configurable:true
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded",function(){
+    setTimeout(function(){
+      document.querySelectorAll("select").forEach(function(select){
+        var label="";
+        var parent=select.parentElement;
+        if(parent){
+          var labelEl=parent.querySelector("label");
+          if(labelEl)label=labelEl.innerText.trim().toLowerCase();
+        }
+
+        if(label==="currency"||select.id.toLowerCase().indexOf("currency")!==-1){
+          select.style.fontSize="16px";
+          select.style.minHeight="44px";
+          select.style.background="#fff";
+          select.style.position="relative";
+          select.style.zIndex="5";
+
+          if(!select.value)select.value="AED";
+
+          select.addEventListener("change",function(){
+            localStorage.setItem("qbfull_currency",select.value);
+          });
+
+          var saved=localStorage.getItem("qbfull_currency");
+          if(saved){
+            var exists=Array.from(select.options).some(function(o){
+              return o.value===saved;
+            });
+            if(exists)select.value=saved;
+          }
+        }
+      });
+    },3000);
+  });
+})();
+  </script>
 </body>
 </html>
