@@ -8663,5 +8663,136 @@ document.addEventListener("DOMContentLoaded",function(){
   },500);
 })();
   </script>
+  <script>
+(function(){
+  if(window.productUnitReady)return;
+  window.productUnitReady=true;
+
+  var units=[
+    "Bags","Cartons","Pallets","Drums","Kg","Gram","Ton",
+    "Pcs","Box","Dozen","Packet","Liter","Milliliter",
+    "Meter","Centimeter","Feet","20 Feet","40 Feet","Inch",
+    "Roll","Set","Pair","Bundle","Bottle","Can","Jar",
+    "Sheet","Piece","Container","Truck","Load"
+  ];
+
+  function getData(key,fallback){
+    try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback));}
+    catch(e){return fallback;}
+  }
+
+  var tries=0;
+  var timer=setInterval(function(){
+    tries++;
+    if(tries>60){clearInterval(timer);return;}
+    if(document.getElementById("product-unit")){clearInterval(timer);return;}
+
+    var menu=document.querySelector(".menu");
+    if(!menu)return;
+
+    var productItem=Array.from(menu.querySelectorAll("li")).find(function(li){
+      return li.innerText.toLowerCase().indexOf("products")!==-1;
+    });
+    if(!productItem)return;
+
+    var section=document.getElementById(productItem.getAttribute("data-tab"));
+    if(!section)return;
+
+    var inputs=section.querySelectorAll("input,select");
+    if(!inputs.length)return;
+
+    var nameInput=null;
+    inputs.forEach(function(input){
+      var text=((input.placeholder||"")+" "+(input.id||"")).toLowerCase();
+      if(!nameInput&&(text.indexOf("product")!==-1||text.indexOf("item")!==-1||text.indexOf("name")!==-1)){
+        nameInput=input;
+      }
+    });
+    if(!nameInput)nameInput=inputs[0];
+
+    var grid=nameInput.closest(".form-grid")||nameInput.parentElement.parentElement;
+    if(!grid)return;
+
+    var div=document.createElement("div");
+    div.innerHTML=
+      '<label>Unit</label>'+
+      '<select id="product-unit">'+
+      units.map(function(u){
+        return '<option value="'+u+'">'+u+'</option>';
+      }).join("")+
+      '</select>';
+    grid.appendChild(div);
+
+    var saveBtn=Array.from(section.querySelectorAll("button")).find(function(b){
+      var t=b.innerText.toLowerCase();
+      return t.indexOf("save")!==-1||t.indexOf("add product")!==-1;
+    });
+
+    if(saveBtn){
+      saveBtn.addEventListener("click",function(){
+        var productName=nameInput.value.trim();
+        var unit=document.getElementById("product-unit").value;
+        if(!productName)return;
+
+        setTimeout(function(){
+          ["qbfull_inventory","qbfull_stock","qbfull_items","qbfull_products"]
+          .forEach(function(key){
+            var list=getData(key,null);
+            if(!Array.isArray(list))return;
+            var found=list.find(function(it){
+              return String(it.name||it.item||it.itemName||"")
+                .toLowerCase()===productName.toLowerCase();
+            });
+            if(found){
+              found.unit=unit;
+              localStorage.setItem(key,JSON.stringify(list));
+            }
+          });
+
+          var saved=getData("qbfull_stock_units",{});
+          saved[productName.toLowerCase()]=unit;
+          localStorage.setItem("qbfull_stock_units",JSON.stringify(saved));
+
+          showProductUnits(section);
+        },600);
+      });
+    }
+
+    function showProductUnits(sec){
+      var saved=getData("qbfull_stock_units",{});
+      sec.querySelectorAll("table").forEach(function(table){
+        var headRow=table.querySelector("thead tr");
+        var body=table.querySelector("tbody");
+        if(!headRow||!body)return;
+        if(headRow.innerText.toLowerCase().indexOf("stock")!==-1)return;
+
+        if(!headRow.querySelector(".product-unit-head")){
+          var th=document.createElement("th");
+          th.className="product-unit-head";
+          th.innerText="Unit";
+          headRow.insertBefore(th,headRow.lastElementChild);
+        }
+
+        Array.from(body.children).forEach(function(row){
+          if(row.querySelector(".product-unit-cell"))return;
+          if(row.children.length<2)return;
+          var name=row.children[0].innerText.trim();
+          var td=document.createElement("td");
+          td.className="product-unit-cell";
+          td.innerText=saved[name.toLowerCase()]||"-";
+          row.insertBefore(td,row.lastElementChild);
+        });
+      });
+    }
+
+    productItem.addEventListener("click",function(){
+      setTimeout(function(){showProductUnits(section);},600);
+    });
+
+    showProductUnits(section);
+    clearInterval(timer);
+  },500);
+})();
+  </script>
 </body>
 </html>
