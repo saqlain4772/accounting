@@ -5821,5 +5821,288 @@ document.addEventListener("DOMContentLoaded",function(){
   },2600);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    if(document.getElementById("bank-upload-panel"))return;
+
+    var bankrec=document.getElementById("bankrec");
+    if(!bankrec)return;
+
+    var panel=document.createElement("div");
+    panel.className="panel";
+    panel.id="bank-upload-panel";
+    panel.innerHTML=
+      '<div class="panel-head"><h3>Bank Statement Upload Karo - Excel ya PDF</h3></div>'+
+      '<div class="note">Bank se mili hui statement ki <b>Excel</b> ya <b>PDF</b> file select karo, '+
+      'phir <b>Statement Parho</b> dabao. Entryan neeche nazar aayengi. '+
+      'Phir <b>Match Karke Tick Lagao</b> dabane se jo entry app me mil jayegi, '+
+      'us par Bank Reconciliation me khud tick lag jayega.</div><br>'+
+      '<div class="form-grid">'+
+      '<div><label>Excel ya PDF file select karo</label>'+
+      '<input type="file" id="bank-file" accept=".xlsx,.xls,.csv,.pdf"></div>'+
+      '<div style="display:flex;align-items:flex-end">'+
+      '<button class="btn-green" style="width:100%" onclick="readBankStatement()">Statement Parho</button></div>'+
+      '<div style="display:flex;align-items:flex-end">'+
+      '<button class="btn-blue" style="width:100%" onclick="matchBankStatement()">Match Karke Tick Lagao</button></div>'+
+      '</div>'+
+      '<p id="bank-upload-msg" style="font-weight:bold"></p>'+
+      '<div style="overflow-x:auto"><table><thead><tr>'+
+      '<th>Sr No</th><th>Date</th><th>Description</th>'+
+      '<th class="num">Amount</th><th>Status</th>'+
+      '</tr></thead><tbody id="bank-statement-list">'+
+      '<tr><td colspan="5">Abhi koi statement upload nahi hui</td></tr>'+
+      '</tbody></table></div>';
+
+    bankrec.insertBefore(panel,bankrec.firstChild);
+
+    var statementRows=[];
+
+    function msg(text,color){
+      var el=document.getElementById("bank-upload-msg");
+      el.style.color=color||"#166534";
+      el.innerText=text;
+    }
+
+    function loadScript(src){
+      return new Promise(function(resolve,reject){
+        var s=document.createElement("script");
+        s.src=src;
+        s.onload=resolve;
+        s.onerror=reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    function cleanAmount(value){
+      if(value===null||value===undefined)return 0;
+      var text=String(value).replace(/,/g,"").replace(/AED/gi,"").trim();
+      var negative=false;
+      if(text.indexOf("(")!==-1&&text.indexOf(")")!==-1)negative=true;
+      if(/DR$/i.test(text))negative=true;
+      text=text.replace(/[()]/g,"").replace(/CR$/i,"").replace(/DR$/i,"");
+      var num=parseFloat(text);
+      if(isNaN(num))return 0;
+      return negative?-Math.abs(num):num;
+    }
+
+    function cleanDate(value){
+      if(!value)return "";
+      if(value instanceof Date&&!isNaN(value)){
+        return value.toISOString().split("T")[0];
+      }
+      var text=String(value).trim();
+      var m=text.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
+      m=text.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+      if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
+      var d=new Date(text);
+      if(!isNaN(d))return d.toISOString().split("T")[0];
+      return text;
+    }
+
+    function renderStatement(){
+      document.getElementById("bank-statement-list").innerHTML=
+        statementRows.map(function(r,i){
+          return "<tr><td>"+(i+1)+"</td><td>"+r.date+"</td><td>"+
+            r.description+"</td><td class='num'>"+
+            Number(r.amount).toFixed(2)+"</td><td>"+
+            (r.status||"")+"</td></tr>";
+        }).join("")||
+        '<tr><td colspan="5">Statement me koi entry nahi mili</td></tr>';
+    }
+
+    function rowsFromTable(table){
+      var rows=[];
+      table.forEach(function(row){
+        if(!row||!row.length)return;
+        var cells=row.map(function(c){return c===null||c===undefined?"":c;});
+        var date="";
+        var amounts=[];
+        var texts=[];
+
+        cells.forEach(function(cell){
+          var text=String(cell).trim();
+          if(!text)return;
+          if(!date&&/\d{1,4}[-\/]\d{1,2}[-\/]\d{1,4}/.test(text)){
+            date=cleanDate(text);
+          }else if(/^-?\(?[\d,]+\.\d{2}\)?\s*(CR|DR)?$/i.test(text)){
+            amounts.push(cleanAmount(text));
+          }else if(typeof cell==="number"){
+            amounts.push(cell);
+          }else{
+            texts.push(text);
+          }
+        });
+
+        if(date&&amounts.length){
+          var amount=amounts[0];
+          if(amounts.length>=2&&amounts[0]===0)amount=amounts[1];
+          if(amount!==0){
+            rows.push({
+              date:date,
+              description:texts.join(" ")||"Bank Statement Entry",
+              amount:amount,
+              status:""
+            });
+          }
+        }
+      });
+      return rows;
+    }
+
+    function rowsFromText(text){
+      var rows=[];
+      text.split(/\n/).forEach(function(line){
+        var dateMatch=line.match(/\d{1,4}[-\/]\d{1,2}[-\/]\d{1,4}/);
+        if(!dateMatch)return;
+        var amounts=line.match(/-?\(?[\d,]+\.\d{2}\)?\s*(CR|DR)?/gi);
+        if(!amounts||!amounts.length)return;
+        var amount=cleanAmount(amounts[0]);
+        if(amount===0&&amounts.length>1)amount=cleanAmount(amounts[1]);
+        if(amount===0)return;
+        var desc=line.replace(dateMatch[0],"")
+          .replace(amounts[0],"").trim();
+        rows.push({
+          date:cleanDate(dateMatch[0]),
+          description:desc||"Bank Statement Entry",
+          amount:amount,
+          status:""
+        });
+      });
+      return rows;
+    }
+
+    window.readBankStatement=async function(){
+      var file=document.getElementById("bank-file").files[0];
+      if(!file){
+        alert("Pehle Excel ya PDF file select karo");
+        return;
+      }
+
+      msg("Statement parh raha hoon, thoda intezaar karo...","#334155");
+      statementRows=[];
+
+      try{
+        var name=file.name.toLowerCase();
+
+        if(name.endsWith(".pdf")){
+          if(!window.pdfjsLib){
+            await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+            pdfjsLib.GlobalWorkerOptions.workerSrc=
+              "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          }
+          var buffer=await file.arrayBuffer();
+          var pdf=await pdfjsLib.getDocument({data:buffer}).promise;
+          var fullText="";
+          for(var p=1;p<=pdf.numPages;p++){
+            var page=await pdf.getPage(p);
+            var content=await page.getTextContent();
+            var lastY=null;
+            content.items.forEach(function(item){
+              if(lastY!==null&&Math.abs(item.transform[5]-lastY)>2){
+                fullText+="\n";
+              }
+              fullText+=item.str+" ";
+              lastY=item.transform[5];
+            });
+            fullText+="\n";
+          }
+          statementRows=rowsFromText(fullText);
+
+        }else if(name.endsWith(".csv")){
+          var text=await file.text();
+          var table=text.split(/\n/).map(function(line){
+            return line.split(",");
+          });
+          statementRows=rowsFromTable(table);
+          if(!statementRows.length)statementRows=rowsFromText(text);
+
+        }else{
+          if(!window.XLSX){
+            await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
+          }
+          var data=await file.arrayBuffer();
+          var workbook=XLSX.read(data,{type:"array",cellDates:true});
+          var sheet=workbook.Sheets[workbook.SheetNames[0]];
+          var table=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true});
+          statementRows=rowsFromTable(table);
+        }
+
+        renderStatement();
+
+        if(statementRows.length){
+          msg(statementRows.length+" entry statement se mil gayi. Ab Match Karke Tick Lagao dabao.");
+        }else{
+          msg("Statement me entry nahi mili. Excel file me Date aur Amount wale column honay chahiye. PDF agar photo wali hai to woh nahi parhi jayegi, bank se Excel statement mango.","#dc2626");
+        }
+      }catch(e){
+        msg("File nahi parhi gayi. Excel ki .xlsx ya .csv file, ya bank ki asli PDF statement try karo.","#dc2626");
+      }
+    };
+
+    window.matchBankStatement=function(){
+      if(!statementRows.length){
+        alert("Pehle Statement Parho dabao");
+        return;
+      }
+
+      var acc=document.getElementById("rec-acc")
+        ? document.getElementById("rec-acc").value
+        : "1020";
+
+      var ledger=[];
+      try{ledger=JSON.parse(localStorage.getItem("qbfull_ledger")||"[]");}
+      catch(e){ledger=[];}
+
+      var used={};
+      var matched=0;
+
+      statementRows.forEach(function(row){
+        var foundIndex=-1;
+
+        ledger.forEach(function(l,i){
+          if(foundIndex!==-1||used[i])return;
+          if(l.dr!==acc&&l.cr!==acc)return;
+
+          var ledgerAmount=l.dr===acc?Number(l.amount):-Number(l.amount);
+          var sameAmount=Math.abs(Math.abs(ledgerAmount)-Math.abs(row.amount))<0.01;
+          var sameDate=l.date===row.date;
+
+          if(sameAmount&&sameDate)foundIndex=i;
+        });
+
+        if(foundIndex===-1){
+          ledger.forEach(function(l,i){
+            if(foundIndex!==-1||used[i])return;
+            if(l.dr!==acc&&l.cr!==acc)return;
+            if(Math.abs(Number(l.amount)-Math.abs(row.amount))<0.01){
+              foundIndex=i;
+            }
+          });
+        }
+
+        if(foundIndex!==-1){
+          used[foundIndex]=true;
+          ledger[foundIndex].cleared=true;
+          row.status="MATCH HO GAYI - TICK LAG GAYA";
+          matched++;
+        }else{
+          row.status="APP ME NAHI MILI - ENTRY BANANI PAREGI";
+        }
+      });
+
+      localStorage.setItem("qbfull_ledger",JSON.stringify(ledger));
+      renderStatement();
+
+      msg(matched+" entry match ho gayi aur tick lag gaya. "+
+        (statementRows.length-matched)+" entry app me nahi mili. "+
+        "Page dobara khulay ga taake Bank Reconciliation update ho jaye.");
+
+      setTimeout(function(){location.reload();},1800);
+    };
+  },3000);
+});
+  </script>
 </body>
 </html>
