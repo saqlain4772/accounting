@@ -1,0 +1,21 @@
+{
+  "name": "Saqlain Accounting Pro",
+  "short_name": "Saqlain Accounting",
+  "start_url": "/accounting/",
+  "scope": "/accounting/",
+  "display": "standalone",
+  "background_color": "#f4f5f8",
+  "theme_color": "#2ca01c",
+  "icons": [
+    {
+      "src": "https://github.com/saqlain4772.png?size=192",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://github.com/saqlain4772.png?size=512",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
