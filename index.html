@@ -6473,5 +6473,149 @@ document.addEventListener("DOMContentLoaded",function(){
   },3800);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    if(document.getElementById("party-address"))return;
+
+    var nameInput=document.getElementById("p-name");
+    if(!nameInput)return;
+
+    var formGrid=nameInput.closest(".form-grid");
+    if(!formGrid)return;
+
+    var addressDiv=document.createElement("div");
+    addressDiv.innerHTML=
+      '<label>Address</label>'+
+      '<input type="text" id="party-address" placeholder="Misal: Deira, Dubai">';
+    formGrid.appendChild(addressDiv);
+
+    var countryDiv=document.createElement("div");
+    countryDiv.innerHTML=
+      '<label>Country</label>'+
+      '<select id="party-country">'+
+      '<option value="United Arab Emirates" selected>United Arab Emirates</option>'+
+      '<option value="Pakistan">Pakistan</option>'+
+      '<option value="India">India</option>'+
+      '<option value="Bangladesh">Bangladesh</option>'+
+      '<option value="Saudi Arabia">Saudi Arabia</option>'+
+      '<option value="Qatar">Qatar</option>'+
+      '<option value="Kuwait">Kuwait</option>'+
+      '<option value="Oman">Oman</option>'+
+      '<option value="Bahrain">Bahrain</option>'+
+      '<option value="China">China</option>'+
+      '<option value="United Kingdom">United Kingdom</option>'+
+      '<option value="United States">United States</option>'+
+      '<option value="Other">Other</option>'+
+      '</select>';
+    formGrid.appendChild(countryDiv);
+
+    function getContacts(){
+      try{return JSON.parse(localStorage.getItem("qbfull_contacts")||"[]");}
+      catch(e){return [];}
+    }
+
+    function showAddressCountry(){
+      var list=document.getElementById("contact-list");
+      if(!list)return;
+
+      var table=list.closest("table");
+      if(!table)return;
+
+      var headRow=table.querySelector("thead tr");
+      if(headRow&&!headRow.querySelector(".party-addr-head")){
+        var th1=document.createElement("th");
+        th1.className="party-addr-head";
+        th1.innerText="Address";
+        headRow.insertBefore(th1,headRow.lastElementChild);
+
+        var th2=document.createElement("th");
+        th2.className="party-country-head";
+        th2.innerText="Country";
+        headRow.insertBefore(th2,headRow.lastElementChild);
+      }
+
+      var contacts=getContacts();
+
+      Array.from(list.children).forEach(function(row){
+        if(row.querySelector(".party-addr-cell"))return;
+        if(row.children.length<5)return;
+
+        var partyName=row.children[0].innerText.trim();
+        var contact=contacts.find(function(c){return c.name===partyName;});
+
+        var td1=document.createElement("td");
+        td1.className="party-addr-cell";
+        td1.innerText=contact&&contact.address?contact.address:"-";
+
+        var td2=document.createElement("td");
+        td2.className="party-country-cell";
+        td2.innerText=contact&&contact.country?contact.country:"-";
+
+        row.insertBefore(td1,row.lastElementChild);
+        row.insertBefore(td2,row.lastElementChild);
+      });
+    }
+
+    var saveBtn=Array.from(document.querySelectorAll("button"))
+      .find(function(b){return b.innerText.trim()==="Save Party";});
+
+    if(saveBtn){
+      saveBtn.addEventListener("click",function(){
+        var partyName=nameInput.value.trim();
+        var address=document.getElementById("party-address").value.trim();
+        var country=document.getElementById("party-country").value;
+
+        setTimeout(function(){
+          if(!partyName)return;
+          var contacts=getContacts();
+          var contact=contacts.find(function(c){return c.name===partyName;});
+          if(contact){
+            contact.address=address;
+            contact.country=country;
+            localStorage.setItem("qbfull_contacts",JSON.stringify(contacts));
+          }
+          document.getElementById("party-address").value="";
+          document.getElementById("party-country").value="United Arab Emirates";
+          showAddressCountry();
+        },500);
+      });
+    }
+
+    document.addEventListener("click",function(e){
+      if(e.target.innerText&&e.target.innerText.trim()==="Edit"){
+        var row=e.target.closest("tr");
+        if(!row)return;
+        var partyName=row.children[0].innerText.trim();
+        setTimeout(function(){
+          var contact=getContacts().find(function(c){
+            return c.name===partyName;
+          });
+          if(contact){
+            document.getElementById("party-address").value=contact.address||"";
+            document.getElementById("party-country").value=
+              contact.country||"United Arab Emirates";
+          }
+        },400);
+      }
+    });
+
+    var list=document.getElementById("contact-list");
+    if(list){
+      new MutationObserver(function(){
+        setTimeout(showAddressCountry,150);
+      }).observe(list,{childList:true});
+    }
+
+    document.querySelectorAll(".menu li").forEach(function(li){
+      li.addEventListener("click",function(){
+        setTimeout(showAddressCountry,500);
+      });
+    });
+
+    showAddressCountry();
+  },4200);
+});
+  </script>
 </body>
 </html>
