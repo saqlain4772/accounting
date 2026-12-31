@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saqlain Accounting Pro - Complete Accounting Suite</title>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',Roboto,Arial,sans-serif}
+body{margin:0;background:#f4f5f8;color:#262626;display:flex;min-height:100vh}
+.sidebar{width:255px;background:#1e293b;color:#fff;flex-shrink:0;display:flex;flex-direction:column}
+.brand{padding:18px 20px;font-size:19px;font-weight:800;background:#2ca01c;color:#fff}
+.menu{list-style:none;padding:8px 0;margin:0;flex:1}
+.menu li{padding:10px 18px;cursor:pointer;border-left:4px solid transparent;color:#cbd5e1;font-size:13.5px}
+.menu li:hover,.menu li.active{background:#0f172a;color:#fff;border-left-color:#2ca01c;font-weight:600}
+.main{flex:1;padding:20px 25px;overflow-x:auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;background:#dcfce7;color:#166534;padding:8px 15px;border-radius:6px;font-size:13px;margin-bottom:18px;border:1px solid #86efac}
+.section{display:none}.section.active{display:block}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:20px}
+.card{background:#fff;padding:15px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-top:4px solid #2ca01c}
+.card.blue{border-top-color:#0077c5}.card.orange{border-top-color:#f59e0b}.card.red{border-top-color:#dc2626}
+.card h4{margin:0 0 6px;font-size:11.5px;text-transform:uppercase;color:#64748b}
+.card .val{font-size:19px;font-weight:700;color:#0f172a}
+.panel{background:#fff;padding:18px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:18px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #e2e8f0;padding-bottom:8px}
+.panel-head h3{margin:0;font-size:16px;color:#0f172a}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+label{display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px}
+input,select{padding:8px 10px;border:1px solid #cbd5e1;border-radius:4px;width:100%;font-size:13.5px}
+input[type=checkbox]{width:20px;height:20px}
+button{padding:7px 12px;border:none;border-radius:4px;cursor:pointer;font-weight:600;font-size:12px;margin-right:4px;margin-bottom:4px}
+.btn-green{background:#2ca01c;color:#fff}.btn-blue{background:#0077c5;color:#fff}
+.btn-dark{background:#334155;color:#fff}.btn-red{background:#dc2626;color:#fff}
+.btn-orange{background:#f59e0b;color:#fff}.btn-excel{background:#107c41;color:#fff}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+th,td{padding:9px 10px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{background:#f8fafc;color:#334155;font-weight:700}
+.num{text-align:right;font-family:monospace}
+.badge{padding:3px 8px;border-radius:10px;font-size:11px;font-weight:700}
+.b-paid{background:#dcfce7;color:#166534}.b-open{background:#fef3c7;color:#92400e}
+.b-bounce{background:#fee2e2;color:#991b1b}.b-pause{background:#e2e8f0;color:#334155}
+.line-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:8px}
+.note{background:#fef3c7;border:1px solid #f59e0b;padding:10px;border-radius:6px;font-size:13px}
+.ok{color:#166534;font-weight:bold}.bad{color:#dc2626;font-weight:bold}
+#print-area{display:none}
+@media print{body{background:#fff;display:block}.sidebar,.main{display:none!important}
+#print-area{display:block!important;padding:15px}.print-box{border:1.5px solid #000;padding:24px;max-width:820px;margin:auto}
+.print-header{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:12px;margin-bottom:18px}
+.print-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:12.5px}
+.print-table th,.print-table td{border:1px solid #333;padding:7px 9px}
+.sig-row{display:flex;justify-content:space-between;margin-top:55px}
+.sig-line{border-top:1px solid #000;width:170px;text-align:center;padding-top:5px;font-size:12px}}
+@media(max-width:768px){body{flex-direction:column}.sidebar{width:100%}}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+<div class="brand">Saqlain Accounting Pro</div>
+<ul class="menu">
+<li class="active" data-tab="dashboard">1. Dashboard</li>
+<li data-tab="banking">2. Banking & Transfers</li>
+<li data-tab="sales">3. Sales & Tax Invoices</li>
+<li data-tab="expenses">4. Expenses & Supplier Bills</li>
+<li data-tab="inventory">5. Products & Inventory</li>
+<li data-tab="contacts">6. Customers & Suppliers</li>
+<li data-tab="journal">7. Journal Entry (JV)</li>
+<li data-tab="ledger">8. Account Ledger Statement</li>
+<li data-tab="coa">9. Chart of Accounts</li>
+<li data-tab="reports">10. Financial Reports & VAT</li>
+<li data-tab="settings">11. Company, Excel & Backup</li>
+<li data-tab="bankrec">12. Bank Reconciliation</li>
+<li data-tab="pdcin">13. PDC IN - Cheque Mila</li>
+<li data-tab="pdcout">14. PDC OUT - Cheque Diya</li>
+<li data-tab="recurring">15. Recurring - Har Mahine Khud</li>
+</ul>
+</div>
+
+<div class="main">
+<div class="topbar"><span id="sys-status">Loading System...</span>
+<button class="btn-red" id="btn-reset">Reset All Data</button></div>
+
+<div id="dashboard" class="section active">
+<div class="kpi-row" id="kpi-cards"></div>
+<div class="panel"><div class="panel-head"><h3>All General Ledger Transactions</h3>
+<div><button class="btn-excel" onclick="exportExcel()">Export Excel</button>
+<button class="btn-dark" id="btn-print-gl">Print Ledger</button></div></div>
+<table><thead><tr><th>Date</th><th>Ref #</th><th>Type</th><th>Memo</th><th>Debit A/c</th><th>Credit A/c</th><th class="num">Amount</th><th>Galti Theek Karo</th></tr></thead>
+<tbody id="dash-feed"></tbody></table></div>
+</div>
+
+<div id="banking" class="section">
+<div class="kpi-row" id="bank-cards"></div>
+<div class="panel"><div class="panel-head"><h3>Bank Deposit / Cash Withdrawal / Fund Transfer</h3></div>
+<div class="form-grid">
+<div><label>Date</label><input type="date" id="tr-date"></div>
+<div><label>From Account (Credit)</label><select id="tr-from"></select></div>
+<div><label>To Account (Debit)</label><select id="tr-to"></select></div>
+<div><label>Amount (AED)</label><input type="number" id="tr-amt"></div>
+<div><label>Reference / Memo</label><input type="text" id="tr-memo"></div>
+<div style="display:flex;align-items:flex-end"><button class="btn-green" style="width:100%" id="btn-transfer">Record Transfer</button></div>
+</div></div>
+</div>
+
+<div id="sales" class="section">
+<div class="panel"><div class="panel-head"><h3>Create Multi-Item Tax Invoice (5% UAE VAT)</h3></div>
+<div class="form-grid">
+<div><label>Customer</label><select id="inv-cust"></select></div>
+<div><label>Invoice Date</label><input type="date" id="inv-date"></div>
+<div><label>Payment Mode</label><select id="inv-status">
+<option value="OPEN">Credit Invoice (Accounts Receivable)</option>
+<option value="PAID">Cash / Bank Paid Immediately</option></select></div>
+</div>
+<div id="inv-lines"></div>
+<button class="btn-blue" id="btn-add-inv-line">+ Add Item Line</button>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:15px;border-top:1px solid #e2e8f0;padding-top:12px">
+<div><strong>Net:</strong> AED <span id="inv-net-lbl">0.00</span> |
+<strong>VAT (5%):</strong> AED <span id="inv-vat-lbl">0.00</span> |
+<strong style="font-size:16px;color:#2ca01c">Grand Total: AED <span id="inv-tot-lbl">0.00</span></strong></div>
+<button class="btn-green" id="btn-save-inv">Save & Post Invoice</button></div>
+</div>
+<div class="panel"><div class="panel-head"><h3>Sales Invoices - Print, Edit, Delete</h3></div>
+<table><thead><tr><th>Inv #</th><th>Date</th><th>Customer</th><th class="num">Net</th><th class="num">VAT</th><th class="num">Total</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody id="inv-list"></tbody></table></div>
+</div>
+
+<div id="expenses" class="section">
+<div class="panel"><div class="panel-head"><h3>Record Expense or Supplier Bill</h3></div>
+<div class="form-grid">
+<div><label>Date</label><input type="date" id="exp-date"></div>
+<div><label>Supplier / Vendor</label><select id="exp-supp"></select></div>
+<div><label>Expense Category</label><select id="exp-cat"></select></div>
+<div><label>Payment Account</label><select id="exp-pay">
+<option value="1020">Business Bank (1020)</option>
+<option value="1010">Petty Cash (1010)</option>
+<option value="2010">Unpaid Bill - Accounts Payable (2010)</option></select></div>
+<div><label>Net Amount (Excl. VAT)</label><input type="number" id="exp-amt"></div>
+<div><label>VAT Rate</label><select id="exp-vat">
+<option value="0.05">5% Input VAT</option><option value="0">0% No VAT</option></select></div>
+<div><label>Description / Bill #</label><input type="text" id="exp-memo"></div>
+<div style="display:flex;align-items:flex-end"><button class="btn-green" style="width:100%" id="btn-save-exp">Post Expense</button></div>
+</div></div>
+<div class="panel"><div class="panel-head"><h3>Expenses & Bills - Print, Edit, Delete</h3></div>
+<table><thead><tr><th>Ref #</th><th>Date</th><th>Supplier</th><th>Category</th><th class="num">Net</th><th class="num">VAT</th><th class="num">Total</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody id="exp-list"></tbody></table></div>
+</div>
+
+<div id="inventory" class="section">
+<div class="panel"><div class="panel-head"><h3>Add Product / Service Item</h3></div>
+<div class="form-grid">
+<div><label>SKU / Code</label><input type="text" id="p-sku"></div>
+<div><label>Item Name</label><input type="text" id="p-name"></div>
+<div><label>Sales Price</label><input type="number" id="p-price"></div>
+<div><label>Cost Price</label><input type="number" id="p-cost"></div>
+<div><label>Opening Stock Qty</label><input type="number" id="p-qty"></div>
+<div style="display:flex;align-items:flex-end"><button class="btn-green" style="width:100%" id="btn-add-prod">Save Item</button></div>
+</div></div>
+<div class="panel"><div class="panel-head"><h3>Inventory - Edit / Delete</h3>
+<button class="btn-dark" id="btn-print-inv">Print Stock Report</button></div>
+<table><thead><tr><th>SKU</th><th>Item Name</th><th class="num">Sale Price</th><th class="num">Cost</th><th class="num">Qty</th><th class="num">Stock Value</th><th>Actions</th></tr></thead>
+<tbody id="prod-list"></tbody></table></div>
+</div>
+
+<div id="contacts" class="section">
+<div class="panel"><div class="panel-head"><h3>Add Customer or Supplier</h3></div>
+<div class="form-grid">
+<div><label>Party Name</label><input type="text" id="c-name"></div>
+<div><label>Role</label><select id="c-role"><option>Customer</option><option>Supplier</option></select></div>
+<div><label>UAE TRN</label><input type="text" id="c-trn"></div>
+<div><label>Phone / Email</label><input type="text" id="c-phone"></div>
+<div style="display:flex;align-items:flex-end"><button class="btn-green" style="width:100%" id="btn-add-contact">Save Party</button></div>
+</div></div>
+<div class="panel"><div class="panel-head"><h3>Customers & Suppliers - Edit / Delete</h3></div>
+<table><thead><tr><th>Name</th><th>Type</th><th>TRN</th><th>Contact</th><th>Actions</th></tr></thead>
+<tbody id="contact-list"></tbody></table></div>
+</div>
+
+<div id="journal" class="section">
+<div class="panel"><div class="panel-head"><h3>Create Journal Entry (Double-Entry Dr / Cr)</h3></div>
+<div class="form-grid">
+<div><label>Date</label><input type="date" id="jv-date"></div>
+<div><label>Debit Account (Dr)</label><select id="jv-dr"></select></div>
+<div><label>Credit Account (Cr)</label><select id="jv-cr"></select></div>
+<div><label>Amount (AED)</label><input type="number" id="jv-amt"></div>
+<div><label>Narration / Memo</label><input type="text" id="jv-memo" placeholder="e.g. Saqlain Capital"></div>
+<div style="display:flex;align-items:flex-end"><button class="btn-green" style="width:100%" id="btn-save-jv">Post Journal Entry</button></div>
+</div></div>
+<div class="panel"><div class="panel-head"><h3>Journal Entry Find Karo</h3></div>
+<div class="form-grid">
+<div><label>JV Number, Naam, Account, Date ya Amount likho</label>
+<input type="text" id="jv-search" placeholder="Jaise: JV-101, Mohsin, Cash, 5000" oninput="findJournal()"></div>
+<div style="display:flex;align-items:flex-end">
+<button class="btn-dark" style="width:100%" onclick="clearJournalSearch()">Search Clear Karo</button></div>
+</div>
+<p id="jv-search-result" style="font-weight:bold;color:#166534"></p>
+</div>
+<div class="panel"><div class="panel-head"><h3>Journal Vouchers - Print, Edit, Delete</h3></div>
+<table><thead><tr><th>JV #</th><th>Date</th><th>Memo</th><th>Debit Account</th><th>Credit Account</th><th class="num">Amount</th><th>Actions</th></tr></thead>
+<tbody id="jv-list"></tbody></table></div>
+</div>
+
+<div id="ledger" class="section">
+<div class="panel"><div class="panel-head"><h3>Account-Wise Ledger Statement</h3>
+<button class="btn-dark" id="btn-print-acc-stmt">Print Statement</button></div>
+<div class="form-grid"><div><label>Select Account</label><select id="stmt-acc"></select></div></div>
+<table><thead><tr><th>Date</th><th>Ref #</th><th>Memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
+<tbody id="stmt-body"></tbody></table></div>
+</div>
+
+<div id="coa" class="section">
+<div class="panel"><div class="panel-head"><h3>Chart of Accounts - Edit / Delete</h3>
+<button class="btn-dark" id="btn-print-coa">Print Chart of Accounts</button></div>
+<div class="form-grid">
+<div><label>Code</label><input type="text" id="a-code" placeholder="e.g. 301000"></div>
+<div><label>Account Name</label><input type="text" id="a-name" placeholder="Saqlain Capital"></div>
+<div><label>Account Type</label><select id="a-type">
+<option>Asset</option><option>Liability</option><option>Equity</option>
+<option>Income</option><option>Expense</option></select></div>
+<div style="display:flex;align-items:flex-end"><button class="btn-green" style="width:100%" id="btn-add-acc">Add Account</button></div>
+</div>
+<table><thead><tr><th>Code</th><th>Account Name</th><th>Type</th><th class="num">Balance</th><th>Actions</th></tr></thead>
+<tbody id="coa-body"></tbody></table></div>
+</div>
+
+<div id="reports" class="section">
+<div class="panel"><div class="panel-head"><h3>Reports Excel me bhejo</h3>
+<button class="btn-excel" onclick="exportExcel()">Export Excel</button></div>
+<p>Trial Balance, Journal, Invoice, Expense, PDC, Recurring, sab ek Excel file me download ho jayega.</p></div>
+<div class="panel"><div class="panel-head"><h3>1. Profit & Loss</h3>
+<button class="btn-dark" id="btn-print-pnl">Print</button></div><div id="pnl-report"></div></div>
+<div class="panel"><div class="panel-head"><h3>2. Balance Sheet</h3>
+<button class="btn-dark" id="btn-print-bs">Print</button></div><div id="bs-report"></div></div>
+<div class="panel"><div class="panel-head"><h3>3. Trial Balance</h3>
+<button class="btn-dark" id="btn-print-tb">Print</button></div>
+<table><thead><tr><th>Code</th><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+<tbody id="tb-report"></tbody></table></div>
+<div class="panel"><div class="panel-head"><h3>4. UAE VAT 201 Return</h3>
+<button class="btn-dark" id="btn-print-vat">Print</button></div><div id="vat-report"></div></div>
+</div>
+
+<div id="settings" class="section">
+<div class="panel"><div class="panel-head"><h3>Company Profile</h3></div>
+<div class="form-grid">
+<div><label>Company Name</label><input type="text" id="comp-name"></div>
+<div><label>Company TRN</label><input type="text" id="comp-trn"></div>
+<div><label>Address & Phone</label><input type="text" id="comp-addr"></div>
+<div style="display:flex;align-items:flex-end"><button class="btn-green" style="width:100%" id="btn-save-comp">Save Company Info</button></div>
+</div></div>
+
+<div class="panel"><div class="panel-head"><h3>Excel Export</h3></div>
+<p>Sheet hongi: Journal, Invoices, Expenses, Contacts, Products, Chart of Accounts, Trial Balance, PDC IN, PDC OUT, Recurring.</p>
+<button class="btn-excel" style="font-size:15px;padding:12px 20px" onclick="exportExcel()">Download Excel File (.xls)</button>
+<button class="btn-blue" onclick="exportCSV('journal')">Sirf Journal CSV</button>
+<button class="btn-blue" onclick="exportCSV('trial')">Sirf Trial Balance CSV</button>
+</div>
+
+<div class="panel"><div class="panel-head"><h3>Excel Import</h3></div>
+<div class="note"><b>Tareeqa:</b> Template download karo, Excel me data likho,
+phir <b>Save As CSV</b> karo, phir woh file yahan Import karo.<br>
+Date: <b>2026-12-31</b>. Amount me comma mat lagao: <b>5000</b></div><br>
+<div class="form-grid">
+<div><label>Import kya karna hai?</label>
+<select id="import-type">
+<option value="journal">Journal Entries</option>
+<option value="contacts">Customers & Suppliers</option>
+<option value="products">Products</option>
+<option value="accounts">Chart of Accounts</option>
+</select></div>
+<div><label>Template download karo</label>
+<button class="btn-dark" style="width:100%" onclick="downloadTemplate()">Template Download</button></div>
+<div><label>CSV file select karo</label>
+<input type="file" id="excel-file" accept=".csv,.txt"></div>
+<div style="display:flex;align-items:flex-end">
+<button class="btn-excel" style="width:100%" onclick="importExcel()">Import Karo</button></div>
+</div>
+<p id="import-result" style="font-weight:bold"></p>
+</div>
+
+<div class="panel"><div class="panel-head"><h3>Data Backup & Restore (JSON)</h3></div>
+<button class="btn-blue" id="btn-export-json">Download Backup (.json)</button>
+<input type="file" id="import-json" accept=".json" style="width:auto;display:inline-block;margin-left:10px">
+</div>
+</div>
+
+<div id="bankrec" class="section">
+<div class="panel"><div class="panel-head"><h3>Bank Reconciliation - Bank Statement se Balance Milao</h3></div>
+<div class="note">Bank statement kholo. Jo entry statement me nazar aaye, us par <b>tick</b> lagao.
+Jo entry app me hai lekin statement me nahi, woh <b>Uncleared</b> hai.
+Aakhir me <b>Cleared Balance</b> aur <b>Statement Balance</b> barabar ho jana chahiye.</div><br>
+<div class="form-grid">
+<div><label>Bank Account</label><select id="rec-acc" onchange="renderBankRec()">
+<option value="1020">1020 Business Bank Account</option>
+<option value="1010">1010 Petty Cash</option></select></div>
+<div><label>Statement Date</label><input type="date" id="rec-date" onchange="saveRecInfo()"></div>
+<div><label>Bank Statement Balance (AED)</label>
+<input type="number" id="rec-stmt-bal" placeholder="Statement par likha balance" oninput="saveRecInfo()"></div>
+<div style="display:flex;align-items:flex-end">
+<button class="btn-dark" style="width:100%" onclick="printBankRec()">Print Reconciliation</button></div>
+</div>
+<div class="kpi-row" id="rec-cards"></div>
+<p id="rec-result"></p>
+</div>
+<div class="panel"><div class="panel-head"><h3>Bank Entries - Statement me hai to Tick lagao</h3></div>
+<table><thead><tr><th>Cleared?</th><th>Date</th><th>Ref</th><th>Memo</th>
+<th class="num">Bank me Aaya (Dr)</th><th class="num">Bank se Gaya (Cr)</th><th>Status</th></tr></thead>
+<tbody id="rec-list"></tbody></table>
+</div>
+</div>
+
+<div id="pdcin" class="section">
+<div class="kpi-row" id="pdcin-cards"></div>
+<div class="panel"><div class="panel-head"><h3>PDC IN - Customer se Post Dated Cheque Mila</h3></div>
+<div class="note">Cheque milne par bank me paisa <b>nahi</b> aayega. Entry:
+<b>PDC Receivable (1150) Debit, Accounts Receivable (1100) Credit.</b>
+Clear hone par <b>Clear</b> dabana, tab bank balance barhay ga.</div><br>
+<div class="form-grid">
+<div><label>Customer</label><select id="pdcin-cust"></select></div>
+<div><label>Cheque Milne ki Date</label><input type="date" id="pdcin-date"></div>
+<div><label>Cheque Date (Maturity)</label><input type="date" id="pdcin-cheque-date"></div>
+<div><label>Cheque Number</label><input type="text" id="pdcin-cheque-no"></div>
+<div><label>Customer ka Bank</label><input type="text" id="pdcin-bank"></div>
+<div><label>Amount (AED)</label><input type="number" id="pdcin-amt"></div>
+<div><label>Memo</label><input type="text" id="pdcin-memo"></div>
+<div style="display:flex;align-items:flex-end">
+<button class="btn-green" style="width:100%" onclick="savePDC('in')">PDC IN Save Karo</button></div>
+</div></div>
+<div class="panel"><div class="panel-head"><h3>PDC IN List - Clear, Bounce, Edit, Delete</h3></div>
+<table><thead><tr><th>Ref</th><th>Customer</th><th>Cheque No</th><th>Cheque Date</th>
+<th class="num">Amount</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody id="pdcin-list"></tbody></table>
+</div>
+</div>
+
+<div id="pdcout" class="section">
+<div class="kpi-row" id="pdcout-cards"></div>
+<div class="panel"><div class="panel-head"><h3>PDC OUT - Supplier ko Post Dated Cheque Diya</h3></div>
+<div class="note">Cheque dene par bank se paisa <b>nahi</b> jayega. Entry:
+<b>Accounts Payable (2010) Debit, PDC Payable (2150) Credit.</b>
+Clear hone par <b>Clear</b> dabana, tab bank balance kam hoga.</div><br>
+<div class="form-grid">
+<div><label>Supplier</label><select id="pdcout-supp"></select></div>
+<div><label>Cheque Dene ki Date</label><input type="date" id="pdcout-date"></div>
+<div><label>Cheque Date (Maturity)</label><input type="date" id="pdcout-cheque-date"></div>
+<div><label>Cheque Number</label><input type="text" id="pdcout-cheque-no"></div>
+<div><label>Hamara Bank</label><input type="text" id="pdcout-bank"></div>
+<div><label>Amount (AED)</label><input type="number" id="pdcout-amt"></div>
+<div><label>Memo</label><input type="text" id="pdcout-memo"></div>
+<div style="display:flex;align-items:flex-end">
+<button class="btn-green" style="width:100%" onclick="savePDC('out')">PDC OUT Save Karo</button></div>
+</div></div>
+<div class="panel"><div class="panel-head"><h3>PDC OUT List - Clear, Bounce, Edit, Delete</h3></div>
+<table><thead><tr><th>Ref</th><th>Supplier</th><th>Cheque No</th><th>Cheque Date</th>
+<th class="num">Amount</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody id="pdcout-list"></tbody></table>
+</div>
+</div>
+
+<!-- 15. RECURRING -->
+<div id="recurring" class="section">
+<div class="kpi-row" id="recurring-cards"></div>
+<div class="panel"><div class="panel-head"><h3>Recurring Entry Banao - Har Mahine Khud Pass Hogi</h3></div>
+<div class="note">
+<b>Misal Rent:</b> Naam likho <b>Shop Rent</b>, Debit <b>5100 Rent & Utilities</b>,
+Credit <b>1020 Bank</b>, Amount <b>3000</b>, Har Mahine, Pehli Date mahine ki 1 tareekh.<br>
+<b>Misal Salary:</b> Debit <b>5200 Salaries</b>, Credit <b>1020 Bank</b>.<br>
+<b>Misal har mahine ki fees aani hai:</b> Debit <b>1100 Accounts Receivable</b>, Credit <b>4010 Sales Revenue</b>.<br><br>
+Date aane par jab tum app kholo ge, entry <b>khud pass</b> ho jayegi aur upar bata bhi degi.
+Agar app band rahi aur 2 mahine guzar gaye, to dono mahine ki entry ek saath pass ho jayegi, koi mahina miss nahi hoga.
+</div><br>
+<div class="form-grid">
+<div><label>Naam</label><input type="text" id="rec-name" placeholder="Shop Rent"></div>
+<div><label>Debit Account</label><select id="rec-dr"></select></div>
+<div><label>Credit Account</label><select id="rec-cr"></select></div>
+<div><label>Amount (AED)</label><input type="number" id="rec-amt"></div>
+<div><label>Kitni dafa?</label><select id="rec-freq">
+<option value="monthly">Har Mahine</option>
+<option value="weekly">Har Haftay</option>
+<option value="daily">Har Roz</option>
+<option value="yearly">Har Saal</option>
+</select></div>
+<div><label>Pehli Entry ki Date</label><input type="date" id="rec-start"></div>
+<div><label>Aakhri Date (khaali choro to hamesha)</label><input type="date" id="rec-end"></div>
+<div><label>Memo</label><input type="text" id="rec-memo" placeholder="Monthly rent"></div>
+<div style="display:flex;align-items:flex-end">
+<button class="btn-green" style="width:100%" onclick="saveRecurring()">Recurring Save Karo</button></div>
+</div>
+</div>
+
+<div class="panel"><div class="panel-head"><h3>Recurring List</h3>
+<button class="btn-blue" onclick="postDueRecurring(true)">Due Entry Abhi Pass Karo</button></div>
+<table><thead><tr><th>Naam</th><th>Debit</th><th>Credit</th><th class="num">Amount</th>
+<th>Kitni Dafa</th><th>Agli Date</th><th>Aakhri Pass</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody id="recurring-list"></tbody></table>
+<p class="note"><b>Pause</b> dabao ge to entry ruk jayegi, delete nahi hogi.
+<b>Abhi Pass Karo</b> dabao ge to agli date ka intezaar kiye baghair entry abhi pass ho jayegi.
+<b>Skip</b> dabao ge to is dafa ki entry nahi hogi, agli date par hogi.
+Galat amount likh diya ho to <b>Edit</b> se theek kar lo, agli entry naye amount se hogi. Purani pass hui entry Journal se Edit hogi.</p>
+</div>
+</div>
+
+</div>
+<div id="print-area"></div>
+
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+let memStore={};
+function getStore(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return memStore[k]||f}}
+function setStore(k,v){memStore[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+const defaultCOA=[
+{code:'1010',name:'Petty Cash',type:'Asset'},{code:'1020',name:'Business Bank Account',type:'Asset'},
+{code:'1100',name:'Accounts Receivable',type:'Asset'},{code:'1150',name:'PDC Receivable',type:'Asset'},
+{code:'1200',name:'VAT Input Recoverable (5%)',type:'Asset'},
+{code:'1300',name:'Inventory Asset',type:'Asset'},{code:'2010',name:'Accounts Payable',type:'Liability'},
+{code:'2150',name:'PDC Payable',type:'Liability'},
+{code:'2200',name:'VAT Output Payable (5%)',type:'Liability'},{code:'3010',name:'Owner Capital',type:'Equity'},
+{code:'4010',name:'Sales Revenue',type:'Income'},{code:'5010',name:'Cost of Goods Sold',type:'Expense'},
+{code:'5100',name:'Rent & Utilities',type:'Expense'},{code:'5200',name:'Salaries & Wages',type:'Expense'}];
+
+let company=getStore('qbfull_comp',{name:'AL MADINA TRADING LLC',trn:'100000000000003',addr:'Deira, Dubai, UAE'});
+let coa=getStore('qbfull_coa',defaultCOA);
+let contacts=getStore('qbfull_contacts',[
+{name:'Al Noor Trading LLC',role:'Customer',trn:'100234567800003',phone:'+971-50-1112233'},
+{name:'Emirates Wholesale Co',role:'Supplier',trn:'100987654300003',phone:'+971-4-2223344'}]);
+let products=getStore('qbfull_products',[
+{sku:'SRV-01',name:'Consulting & Accounting Service',price:1000,cost:0,qty:999},
+{sku:'PRD-01',name:'Standard Trading Item',price:250,cost:150,qty:50}]);
+let invoices=getStore('qbfull_invoices',[]);
+let expenses=getStore('qbfull_expenses',[]);
+let ledger=getStore('qbfull_ledger',[]);
+let pdcIn=getStore('qbfull_pdcin',[]);
+let pdcOut=getStore('qbfull_pdcout',[]);
+let recInfo=getStore('qbfull_bankrec',{date:'',stmtBal:''});
+let recurring=getStore('qbfull_recurring',[]);
+
+['1150','2150'].forEach(function(code){
+if(!coa.find(a=>a.code===code)){
+let d=defaultCOA.find(a=>a.code===code);if(d)coa.push(d)}});
+coa.sort((a,b)=>a.code.localeCompare(b.code));
+
+const today=new Date().toISOString().split('T')[0];
+['tr-date','inv-date','exp-date','jv-date','pdcin-date','pdcout-date',
+'pdcin-cheque-date','pdcout-cheque-date','rec-start'].forEach(id=>document.getElementById(id).value=today);
+document.getElementById('comp-name').value=company.name;
+document.getElementById('comp-trn').value=company.trn;
+document.getElementById('comp-addr').value=company.addr;
+document.getElementById('rec-date').value=recInfo.date||today;
+document.getElementById('rec-stmt-bal').value=recInfo.stmtBal;
+
+function saveAll(){setStore('qbfull_comp',company);setStore('qbfull_coa',coa);
+setStore('qbfull_contacts',contacts);setStore('qbfull_products',products);
+setStore('qbfull_invoices',invoices);setStore('qbfull_expenses',expenses);
+setStore('qbfull_ledger',ledger);setStore('qbfull_pdcin',pdcIn);
+setStore('qbfull_pdcout',pdcOut);setStore('qbfull_bankrec',recInfo);
+setStore('qbfull_recurring',recurring)}
+function getAccLabel(code){const a=coa.find(x=>x.code===code);return a?a.code+' '+a.name:code}
+function ask(t,v){let x=prompt(t,v);return x===null?null:x.trim()}
+function askNum(t,v){let x=prompt(t,v);if(x===null)return null;x=parseFloat(x);return isNaN(x)?null:x}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+saveAll();
+
+/* ============ RECURRING ============ */
+function addPeriod(dateStr,freq){
+let d=new Date(dateStr+'T00:00:00');
+if(freq==='daily')d.setDate(d.getDate()+1);
+else if(freq==='weekly')d.setDate(d.getDate()+7);
+else if(freq==='yearly')d.setFullYear(d.getFullYear()+1);
+else{
+let day=d.getDate();
+d.setDate(1);d.setMonth(d.getMonth()+1);
+let last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+d.setDate(Math.min(day,last));
+}
+return d.toISOString().split('T')[0]}
+
+function freqLabel(f){
+return f==='daily'?'Har Roz':f==='weekly'?'Har Haftay':f==='yearly'?'Har Saal':'Har Mahine'}
+
+window.saveRecurring=function(){
+let name=document.getElementById('rec-name').value.trim();
+let dr=document.getElementById('rec-dr').value;
+let cr=document.getElementById('rec-cr').value;
+let amt=parseFloat(document.getElementById('rec-amt').value);
+let start=document.getElementById('rec-start').value;
+let end=document.getElementById('rec-end').value;
+if(!name)return alert('Naam likho, jaise Shop Rent');
+if(!amt||amt<=0)return alert('Sahi amount likho');
+if(dr===cr)return alert('Debit aur Credit alag account select karo');
+if(!start)return alert('Pehli entry ki date select karo');
+if(end&&end<start)return alert('Aakhri date pehli date se pehle hai');
+recurring.push({id:'REC-'+Date.now(),name,dr,cr,amount:amt,
+freq:document.getElementById('rec-freq').value,
+start,nextDate:start,endDate:end,
+memo:document.getElementById('rec-memo').value.trim()||name,
+status:'ACTIVE',lastPosted:'',count:0});
+saveAll();
+document.getElementById('rec-name').value='';
+document.getElementById('rec-amt').value='';
+document.getElementById('rec-memo').value='';
+document.getElementById('rec-end').value='';
+renderAll();
+let posted=postDueRecurring(false);
+if(!posted)alert(name+' save ho gaya. Pehli entry '+start+' ko khud pass hogi')};
+
+function postOneRecurring(r,date){
+ledger.push({date:date,
+ref:'JV-'+(ledger.filter(x=>x.ref.startsWith('JV-')).length+101),
+type:'Recurring',memo:r.name+' - '+r.memo+' ('+date+')',
+dr:r.dr,cr:r.cr,amount:r.amount});
+r.lastPosted=date;r.count=(r.count||0)+1;
+r.nextDate=addPeriod(date,r.freq);
+if(r.endDate&&r.nextDate>r.endDate)r.status='FINISHED';
+}
+
+window.postDueRecurring=function(manual){
+let posted=0,names=[];
+recurring.forEach(function(r){
+if(r.status!=='ACTIVE')return;
+let guard=0;
+while(r.nextDate<=today&&(!r.endDate||r.nextDate<=r.endDate)&&guard<366){
+postOneRecurring(r,r.nextDate);
+posted++;names.push(r.name);guard++;
+if(r.status!=='ACTIVE')break;
+}
+if(r.endDate&&r.nextDate>r.endDate&&r.status==='ACTIVE')r.status='FINISHED';
+});
+if(posted>0){saveAll();renderAll();
+alert(posted+' recurring entry pass ho gayi: '+[...new Set(names)].join(', '))}
+else if(manual)alert('Abhi koi recurring entry due nahi hai. Agli date ka intezaar karo');
+return posted};
+
+window.postRecurringNow=function(i){
+let r=recurring[i];
+if(!confirm(r.name+' ki entry abhi pass kar dun? Amount AED '+r.amount))return;
+postOneRecurring(r,today);
+saveAll();renderAll();
+alert(r.name+' ki entry pass ho gayi. Agli date: '+r.nextDate)};
+
+window.skipRecurring=function(i){
+let r=recurring[i];
+if(!confirm(r.nextDate+' wali entry skip kar dun? Is dafa entry nahi hogi'))return;
+r.nextDate=addPeriod(r.nextDate,r.freq);
+if(r.endDate&&r.nextDate>r.endDate)r.status='FINISHED';
+saveAll();renderAll();
+alert('Skip ho gayi. Agli date: '+r.nextDate)};
+
+window.toggleRecurring=function(i){
+let r=recurring[i];
+r.status=r.status==='ACTIVE'?'PAUSED':'ACTIVE';
+saveAll();renderAll();
+if(r.status==='ACTIVE')postDueRecurring(false)};
+
+window.editRecurring=function(i){
+let r=recurring[i];
+let name=ask('Naam theek karo',r.name);if(name===null)return;
+let amt=askNum('Amount theek karo',r.amount);if(amt===null)return;
+let dr=ask('Debit Account Code\n'+coa.map(a=>a.code+' '+a.name).join('\n'),r.dr);if(dr===null)return;
+let cr=ask('Credit Account Code',r.cr);if(cr===null)return;
+let freq=ask('Kitni dafa: monthly, weekly, daily, yearly',r.freq);if(freq===null)return;
+freq=freq.toLowerCase();
+if(!['monthly','weekly','daily','yearly'].includes(freq))return alert('monthly, weekly, daily ya yearly likho');
+let next=ask('Agli entry ki date (YYYY-MM-DD)',r.nextDate);if(next===null)return;
+let end=ask('Aakhri date, khaali choro to hamesha chalegi',r.endDate||'');if(end===null)return;
+if(!coa.find(a=>a.code===dr)||!coa.find(a=>a.code===cr))return alert('Account code ghalat hai');
+Object.assign(r,{name,amount:amt,dr,cr,freq,nextDate:next,endDate:end});
+if(r.status==='FINISHED'&&(!end||next<=end))r.status='ACTIVE';
+saveAll();renderAll();alert('Recurring theek ho gaya. Agli entry naye hisaab se hogi')};
+
+window.deleteRecurring=function(i){
+let r=recurring[i];
+if(!confirm(r.name+' delete kar dun? Jo entry pehle pass ho chuki hain woh nahi delete hongi, sirf aane wali ruk jayengi'))return;
+recurring.splice(i,1);saveAll();renderAll()};
+
+function renderRecurring(){
+let active=recurring.filter(r=>r.status==='ACTIVE');
+let monthlyTotal=active.reduce(function(s,r){
+if(r.freq==='monthly')return s+r.amount;
+if(r.freq==='weekly')return s+r.amount*4.33;
+if(r.freq==='daily')return s+r.amount*30;
+if(r.freq==='yearly')return s+r.amount/12;
+return s},0);
+let due=active.filter(r=>r.nextDate<=today).length;
+let next=active.slice().sort((a,b)=>a.nextDate.localeCompare(b.nextDate))[0];
+document.getElementById('recurring-cards').innerHTML=`
+<div class="card"><h4>Chal Rahi Recurring</h4><div class="val">${active.length}</div></div>
+<div class="card orange"><h4>Har Mahine Ka Kul</h4><div class="val">AED ${monthlyTotal.toFixed(2)}</div></div>
+<div class="card red"><h4>Due Entry</h4><div class="val">${due}</div></div>
+<div class="card blue"><h4>Agli Entry</h4><div class="val">${next?next.nextDate:'-'}</div></div>`;
+
+document.getElementById('recurring-list').innerHTML=recurring.map(function(r,i){
+let badge=r.status==='ACTIVE'?'b-paid':(r.status==='PAUSED'?'b-pause':'b-open');
+let dueTag=r.status==='ACTIVE'&&r.nextDate<=today?' <b style="color:#dc2626">DUE HAI</b>':'';
+return `<tr><td><b>${esc(r.name)}</b><br><small>${esc(r.memo||'')}</small></td>
+<td>${getAccLabel(r.dr)}</td><td>${getAccLabel(r.cr)}</td>
+<td class="num">${r.amount.toFixed(2)}</td>
+<td>${freqLabel(r.freq)}</td>
+<td>${r.nextDate}${dueTag}${r.endDate?'<br><small>Aakhir: '+r.endDate+'</small>':''}</td>
+<td>${r.lastPosted||'-'}<br><small>${r.count||0} dafa pass</small></td>
+<td><span class="badge ${badge}">${r.status}</span></td>
+<td><button class="btn-green" onclick="postRecurringNow(${i})">Abhi Pass Karo</button>
+<button class="btn-blue" onclick="skipRecurring(${i})">Skip</button>
+<button class="btn-dark" onclick="toggleRecurring(${i})">${r.status==='ACTIVE'?'Pause':'Start'}</button>
+<button class="btn-orange" onclick="editRecurring(${i})">Edit</button>
+<button class="btn-red" onclick="deleteRecurring(${i})">Delete</button></td></tr>`}).join('')
+||'<tr><td colspan="9">Abhi koi recurring nahi hai. Upar se Shop Rent bana kar dekho</td></tr>'}
+
+/* ============ BANK RECONCILIATION ============ */
+window.saveRecInfo=function(){
+recInfo.date=document.getElementById('rec-date').value;
+recInfo.stmtBal=document.getElementById('rec-stmt-bal').value;
+saveAll();renderBankRec()};
+window.toggleCleared=function(i,checked){
+ledger[i].cleared=checked;saveAll();renderBankRec()};
+window.renderBankRec=function(){
+let acc=document.getElementById('rec-acc').value;
+let bookBal=0,clearedBal=0,unclearedIn=0,unclearedOut=0,rows='';
+ledger.forEach(function(l,i){
+if(l.dr!==acc&&l.cr!==acc)return;
+let dr=l.dr===acc?l.amount:0,cr=l.cr===acc?l.amount:0;
+bookBal+=dr-cr;
+if(l.cleared)clearedBal+=dr-cr;
+else{if(dr)unclearedIn+=dr;if(cr)unclearedOut+=cr}
+rows+=`<tr><td><input type="checkbox" ${l.cleared?'checked':''}
+onchange="toggleCleared(${i},this.checked)"></td>
+<td>${l.date}</td><td>${l.ref}</td><td>${esc(l.memo)}</td>
+<td class="num">${dr?dr.toFixed(2):'-'}</td>
+<td class="num">${cr?cr.toFixed(2):'-'}</td>
+<td><span class="badge ${l.cleared?'b-paid':'b-open'}">${l.cleared?'CLEARED':'UNCLEARED'}</span></td></tr>`});
+document.getElementById('rec-list').innerHTML=
+rows||'<tr><td colspan="7">Is bank account me koi entry nahi</td></tr>';
+let stmt=parseFloat(document.getElementById('rec-stmt-bal').value);
+let diff=isNaN(stmt)?null:stmt-clearedBal;
+document.getElementById('rec-cards').innerHTML=`
+<div class="card blue"><h4>App ka Bank Balance</h4><div class="val">AED ${bookBal.toFixed(2)}</div></div>
+<div class="card"><h4>Cleared Balance</h4><div class="val">AED ${clearedBal.toFixed(2)}</div></div>
+<div class="card orange"><h4>Uncleared Aana Hai</h4><div class="val">AED ${unclearedIn.toFixed(2)}</div></div>
+<div class="card red"><h4>Uncleared Jana Hai</h4><div class="val">AED ${unclearedOut.toFixed(2)}</div></div>
+<div class="card"><h4>Statement Balance</h4><div class="val">${isNaN(stmt)?'Likho':'AED '+stmt.toFixed(2)}</div></div>
+<div class="card ${diff===0?'':'red'}"><h4>Farq</h4>
+<div class="val">${diff===null?'-':'AED '+diff.toFixed(2)}</div></div>`;
+let r=document.getElementById('rec-result');
+if(diff===null)r.innerHTML='<span class="bad">Upar Bank Statement Balance likho, phir tick lagao.</span>';
+else if(Math.abs(diff)<0.01)r.innerHTML='<span class="ok">Bank Reconciliation mil gayi. Farq zero hai.</span>';
+else r.innerHTML='<span class="bad">Abhi farq AED '+diff.toFixed(2)+' hai. Statement ki har entry par tick lagao. '+
+'Agar phir bhi farq rahe to koi entry likhna bhool gaye ho, jaise bank charges.</span>'};
+window.printBankRec=function(){
+let acc=document.getElementById('rec-acc').value;
+doPrint(printHeader('BANK RECONCILIATION',acc,document.getElementById('rec-date').value)+
+'<p><strong>Account:</strong> '+getAccLabel(acc)+'</p>'+
+document.getElementById('rec-result').innerHTML+
+'<table class="print-table"><tbody>'+document.getElementById('rec-list').innerHTML+'</tbody></table>')};
+
+/* ============ PDC ============ */
+function pdcList(kind){return kind==='in'?pdcIn:pdcOut}
+function postPDC(kind,p){
+ledger=ledger.filter(l=>l.ref!==p.ref);
+if(kind==='in'){
+ledger.push({date:p.date,ref:p.ref,type:'PDC IN',
+memo:'PDC received - '+p.party+' Chq '+p.chequeNo+' Date '+p.chequeDate,
+dr:'1150',cr:'1100',amount:p.amount});
+if(p.status==='CLEARED')
+ledger.push({date:p.clearDate||today,ref:p.ref,type:'PDC IN Clear',
+memo:'PDC cleared in bank - '+p.party+' Chq '+p.chequeNo,
+dr:'1020',cr:'1150',amount:p.amount,cleared:false});
+if(p.status==='BOUNCED')
+ledger.push({date:p.date,ref:p.ref,type:'PDC IN',
+memo:'PDC bounced - '+p.party+' Chq '+p.chequeNo,
+dr:'1100',cr:'1150',amount:p.amount});
+}else{
+ledger.push({date:p.date,ref:p.ref,type:'PDC OUT',
+memo:'PDC issued - '+p.party+' Chq '+p.chequeNo+' Date '+p.chequeDate,
+dr:'2010',cr:'2150',amount:p.amount});
+if(p.status==='CLEARED')
+ledger.push({date:p.clearDate||today,ref:p.ref,type:'PDC OUT Clear',
+memo:'PDC cleared from bank - '+p.party+' Chq '+p.chequeNo,
+dr:'2150',cr:'1020',amount:p.amount,cleared:false});
+if(p.status==='BOUNCED')
+ledger.push({date:p.date,ref:p.ref,type:'PDC OUT',
+memo:'PDC bounced - '+p.party+' Chq '+p.chequeNo,
+dr:'2150',cr:'2010',amount:p.amount});
+}}
+window.savePDC=function(kind){
+let pre=kind==='in'?'pdcin':'pdcout';
+let party=document.getElementById(pre+(kind==='in'?'-cust':'-supp')).value;
+let amt=parseFloat(document.getElementById(pre+'-amt').value);
+let chequeNo=document.getElementById(pre+'-cheque-no').value.trim();
+if(!party)return alert('Pehle Contacts me '+(kind==='in'?'customer':'supplier')+' banao');
+if(!amt||amt<=0)return alert('Sahi amount likho');
+if(!chequeNo)return alert('Cheque number likho');
+let list=pdcList(kind);
+let p={ref:(kind==='in'?'PDCIN-':'PDCOUT-')+(list.length+1),
+party,date:document.getElementById(pre+'-date').value,
+chequeDate:document.getElementById(pre+'-cheque-date').value,
+chequeNo,bank:document.getElementById(pre+'-bank').value.trim(),
+amount:amt,memo:document.getElementById(pre+'-memo').value.trim(),
+status:'PENDING',clearDate:''};
+list.push(p);postPDC(kind,p);saveAll();
+document.getElementById(pre+'-amt').value='';
+document.getElementById(pre+'-cheque-no').value='';
+document.getElementById(pre+'-memo').value='';
+renderAll();
+alert(p.ref+' save ho gaya. Bank balance abhi nahi badla')};
+window.clearPDC=function(kind,i){
+let p=pdcList(kind)[i];
+let d=ask('Cheque clear hone ki date (YYYY-MM-DD)',today);
+if(d===null)return;
+p.status='CLEARED';p.clearDate=d;
+postPDC(kind,p);saveAll();renderAll();
+alert(p.ref+' clear ho gaya. Bank Reconciliation me tick bhi laga dena')};
+window.bouncePDC=function(kind,i){
+let p=pdcList(kind)[i];
+if(!confirm('Cheque bounce ho gaya hai?'))return;
+p.status='BOUNCED';p.clearDate='';
+postPDC(kind,p);saveAll();renderAll()};
+window.pendingPDC=function(kind,i){
+let p=pdcList(kind)[i];
+p.status='PENDING';p.clearDate='';
+postPDC(kind,p);saveAll();renderAll()};
+window.editPDC=function(kind,i){
+let p=pdcList(kind)[i];
+let party=ask('Name theek karo',p.party);if(party===null)return;
+let chequeNo=ask('Cheque number theek karo',p.chequeNo);if(chequeNo===null)return;
+let chequeDate=ask('Cheque date (YYYY-MM-DD)',p.chequeDate);if(chequeDate===null)return;
+let bank=ask('Bank name',p.bank||'');if(bank===null)return;
+let amt=askNum('Amount theek karo',p.amount);if(amt===null)return;
+Object.assign(p,{party,chequeNo,chequeDate,bank,amount:amt});
+postPDC(kind,p);saveAll();renderAll();alert('PDC theek ho gaya')};
+window.deletePDC=function(kind,i){
+let list=pdcList(kind),p=list[i];
+if(!confirm(p.ref+' delete kar dun?'))return;
+ledger=ledger.filter(l=>l.ref!==p.ref);
+list.splice(i,1);saveAll();renderAll()};
+function renderPDC(kind){
+let list=pdcList(kind),pending=0,cleared=0,bounced=0;
+list.forEach(p=>{
+if(p.status==='PENDING')pending+=p.amount;
+else if(p.status==='CLEARED')cleared+=p.amount;
+else bounced+=p.amount});
+let dueSoon=list.filter(p=>p.status==='PENDING'&&p.chequeDate<=today).length;
+document.getElementById(kind==='in'?'pdcin-cards':'pdcout-cards').innerHTML=`
+<div class="card orange"><h4>Pending PDC ${kind.toUpperCase()}</h4><div class="val">AED ${pending.toFixed(2)}</div></div>
+<div class="card"><h4>Cleared</h4><div class="val">AED ${cleared.toFixed(2)}</div></div>
+<div class="card red"><h4>Bounced</h4><div class="val">AED ${bounced.toFixed(2)}</div></div>
+<div class="card blue"><h4>Date Aa Gayi</h4><div class="val">${dueSoon} cheque</div></div>`;
+document.getElementById(kind==='in'?'pdcin-list':'pdcout-list').innerHTML=
+list.map(function(p,i){
+let badge=p.status==='CLEARED'?'b-paid':(p.status==='BOUNCED'?'b-bounce':'b-open');
+let due=p.status==='PENDING'&&p.chequeDate<=today?' <b style="color:#dc2626">DATE AA GAYI</b>':'';
+return `<tr><td>${p.ref}</td><td>${esc(p.party)}<br><small>${esc(p.bank||'')} ${esc(p.memo||'')}</small></td>
+<td>${esc(p.chequeNo)}</td><td>${p.chequeDate}${due}</td>
+<td class="num">${p.amount.toFixed(2)}</td>
+<td><span class="badge ${badge}">${p.status}</span></td>
+<td>${p.status!=='CLEARED'?`<button class="btn-green" onclick="clearPDC('${kind}',${i})">Clear</button>`:''}
+${p.status==='PENDING'?`<button class="btn-red" onclick="bouncePDC('${kind}',${i})">Bounce</button>`:''}
+${p.status!=='PENDING'?`<button class="btn-blue" onclick="pendingPDC('${kind}',${i})">Pending Karo</button>`:''}
+<button class="btn-orange" onclick="editPDC('${kind}',${i})">Edit</button>
+<button class="btn-red" onclick="deletePDC('${kind}',${i})">Delete</button></td></tr>`}).join('')
+||'<tr><td colspan="7">Abhi koi PDC nahi hai</td></tr>'}
+
+/* ============ EXCEL ============ */
+function sheetXML(name,rows){
+let xml='<Worksheet ss:Name="'+esc(name)+'"><Table>';
+rows.forEach(r=>{xml+='<Row>';
+r.forEach(c=>{let isNum=typeof c==='number'&&isFinite(c);
+xml+='<Cell><Data ss:Type="'+(isNum?'Number':'String')+'">'+esc(c)+'</Data></Cell>'});
+xml+='</Row>'});
+return xml+'</Table></Worksheet>'}
+function trialRows(){
+let rows=[['Code','Account Name','Type','Debit','Credit']],td=0,tc=0;
+coa.forEach(acc=>{
+let dr=0,cr=0;
+ledger.forEach(l=>{if(l.dr===acc.code)dr+=l.amount;if(l.cr===acc.code)cr+=l.amount});
+let d=dr>cr?dr-cr:0,c=cr>dr?cr-dr:0;td+=d;tc+=c;
+if(d||c)rows.push([acc.code,acc.name,acc.type,d,c])});
+rows.push(['','TOTAL','',td,tc]);return rows}
+function downloadFile(content,filename,type){
+let blob=new Blob(['\ufeff'+content],{type:type+';charset=utf-8'});
+let a=document.createElement('a');a.href=URL.createObjectURL(blob);
+a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function toCSV(rows){
+return rows.map(r=>r.map(c=>{let s=String(c==null?'':c);
+return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n')}
+
+window.exportExcel=function(){
+let journal=[['Date','Ref','Type','Memo','Debit Code','Debit Account','Credit Code','Credit Account','Amount','Bank Cleared']];
+ledger.forEach(l=>journal.push([l.date,l.ref,l.type,l.memo,l.dr,getAccLabel(l.dr),l.cr,getAccLabel(l.cr),l.amount,l.cleared?'Yes':'No']));
+let inv=[['Invoice','Date','Customer','Net','VAT','Total','Status']];
+invoices.forEach(x=>inv.push([x.invNo,x.date,x.cust,x.net,x.vat,x.total,x.status]));
+let exp=[['Ref','Date','Supplier','Category','Memo','Net','VAT','Total','Status']];
+expenses.forEach(x=>exp.push([x.expNo,x.date,x.supp,getAccLabel(x.cat),x.memo,x.net,x.vat,x.total,x.status]));
+let con=[['Name','Role','TRN','Phone']];
+contacts.forEach(c=>con.push([c.name,c.role,c.trn||'',c.phone||'']));
+let pro=[['SKU','Item Name','Sale Price','Cost','Qty','Stock Value']];
+products.forEach(p=>pro.push([p.sku,p.name,p.price,p.cost,p.qty,p.cost*p.qty]));
+let accounts=[['Code','Account Name','Type','Balance']];
+coa.forEach(acc=>{
+let dr=0,cr=0;
+ledger.forEach(l=>{if(l.dr===acc.code)dr+=l.amount;if(l.cr===acc.code)cr+=l.amount});
+accounts.push([acc.code,acc.name,acc.type,(acc.type==='Asset'||acc.type==='Expense')?dr-cr:cr-dr])});
+let pin=[['Ref','Customer','Cheque No','Bank','Cheque Date','Amount','Status','Clear Date']];
+pdcIn.forEach(p=>pin.push([p.ref,p.party,p.chequeNo,p.bank,p.chequeDate,p.amount,p.status,p.clearDate]));
+let pout=[['Ref','Supplier','Cheque No','Bank','Cheque Date','Amount','Status','Clear Date']];
+pdcOut.forEach(p=>pout.push([p.ref,p.party,p.chequeNo,p.bank,p.chequeDate,p.amount,p.status,p.clearDate]));
+let rec=[['Name','Debit','Credit','Amount','Frequency','Next Date','End Date','Last Posted','Times Posted','Status']];
+recurring.forEach(r=>rec.push([r.name,getAccLabel(r.dr),getAccLabel(r.cr),r.amount,
+freqLabel(r.freq),r.nextDate,r.endDate||'',r.lastPosted||'',r.count||0,r.status]));
+
+let xml='<?xml version="1.0" encoding="UTF-8"?>'+
+'<?mso-application progid="Excel.Sheet"?>'+
+'<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" '+
+'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+
+sheetXML('Journal',journal)+sheetXML('Invoices',inv)+sheetXML('Expenses',exp)+
+sheetXML('Contacts',con)+sheetXML('Products',pro)+
+sheetXML('Chart of Accounts',accounts)+sheetXML('Trial Balance',trialRows())+
+sheetXML('PDC IN',pin)+sheetXML('PDC OUT',pout)+sheetXML('Recurring',rec)+'</Workbook>';
+downloadFile(xml,'Saqlain-Accounting-'+today+'.xls','application/vnd.ms-excel');
+alert('Excel file download ho gayi')};
+
+window.exportCSV=function(kind){
+if(kind==='trial')downloadFile(toCSV(trialRows()),'Trial-Balance-'+today+'.csv','text/csv');
+else{let rows=[['Date','Ref','Type','Memo','DebitCode','CreditCode','Amount']];
+ledger.forEach(l=>rows.push([l.date,l.ref,l.type,l.memo,l.dr,l.cr,l.amount]));
+downloadFile(toCSV(rows),'Journal-'+today+'.csv','text/csv')}
+alert('CSV file download ho gayi')};
+
+const templates={
+journal:[['Date','Memo','DebitCode','CreditCode','Amount'],
+[today,'Saqlain Capital','1020','3010',5000],[today,'Rent paid','5100','1010',1000]],
+contacts:[['Name','Role','TRN','Phone'],['Mohsin','Customer','','0501234567']],
+products:[['SKU','Name','SalePrice','Cost','Qty'],['PRD-02','Mobile Cover',50,30,100]],
+accounts:[['Code','Name','Type'],['301000','Saqlain Capital','Equity']]};
+window.downloadTemplate=function(){
+let type=document.getElementById('import-type').value;
+downloadFile(toCSV(templates[type]),type+'-template.csv','text/csv');
+alert('Template download ho gaya')};
+function parseCSV(text){
+let rows=[],row=[],cell='',inQ=false;
+text=text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+for(let i=0;i<text.length;i++){let ch=text[i];
+if(inQ){if(ch==='"'&&text[i+1]==='"'){cell+='"';i++}
+else if(ch==='"')inQ=false;else cell+=ch}
+else{if(ch==='"')inQ=true;
+else if(ch===','){row.push(cell.trim());cell=''}
+else if(ch==='\n'){row.push(cell.trim());rows.push(row);row=[];cell=''}
+else cell+=ch}}
+if(cell!==''||row.length){row.push(cell.trim());rows.push(row)}
+return rows.filter(r=>r.join('').trim()!=='')}
+window.importExcel=function(){
+let type=document.getElementById('import-type').value;
+let file=document.getElementById('excel-file').files[0];
+let result=document.getElementById('import-result');
+if(!file){alert('Pehle CSV file select karo');return}
+let reader=new FileReader();
+reader.onload=function(e){
+let rows=parseCSV(e.target.result);
+if(rows.length<2){result.innerText='File khaali hai';result.style.color='#dc2626';return}
+let head=rows[0].map(h=>h.toLowerCase().replace(/[^a-z]/g,''));
+let ok=0,skip=0,errors=[];
+rows.slice(1).forEach(function(r,idx){
+let o={};head.forEach((h,i)=>o[h]=r[i]||'');
+try{
+if(type==='journal'){
+let amt=parseFloat(String(o.amount).replace(/,/g,''));
+let dr=String(o.debitcode||o.debit||'').trim(),cr=String(o.creditcode||o.credit||'').trim();
+if(!amt||amt<=0)throw 'Amount ghalat';
+if(!coa.find(a=>a.code===dr))throw 'Debit code '+dr+' app me nahi';
+if(!coa.find(a=>a.code===cr))throw 'Credit code '+cr+' app me nahi';
+if(dr===cr)throw 'Debit Credit ek hi hai';
+ledger.push({date:o.date||today,ref:'JV-'+(ledger.filter(x=>x.ref.startsWith('JV-')).length+101),
+type:'Journal',memo:o.memo||'Excel Import',dr,cr,amount:amt});ok++}
+else if(type==='contacts'){
+if(!o.name)throw 'Name khaali hai';
+if(contacts.find(c=>c.name.toLowerCase()===o.name.toLowerCase()))throw 'Naam pehle se hai';
+contacts.push({name:o.name,role:String(o.role).toLowerCase()==='supplier'?'Supplier':'Customer',
+trn:o.trn||'',phone:o.phone||''});ok++}
+else if(type==='products'){
+if(!o.name)throw 'Product name khaali hai';
+products.push({sku:o.sku||('ITM-'+(products.length+1)),name:o.name,
+price:parseFloat(o.saleprice||o.price)||0,cost:parseFloat(o.cost)||0,qty:parseFloat(o.qty)||0});ok++}
+else if(type==='accounts'){
+let code=String(o.code||'').trim();
+if(!code||!o.name)throw 'Code ya Name khaali hai';
+if(coa.find(a=>a.code===code))throw 'Code '+code+' pehle se hai';
+let t=['Asset','Liability','Equity','Income','Expense'].find(x=>x.toLowerCase()===String(o.type).toLowerCase());
+if(!t)throw 'Type ghalat: '+o.type;
+coa.push({code,name:o.name,type:t});ok++}
+}catch(err){skip++;errors.push('Line '+(idx+2)+': '+err)}});
+coa.sort((a,b)=>a.code.localeCompare(b.code));saveAll();renderAll();
+result.style.color=ok>0?'#166534':'#dc2626';
+result.innerHTML=ok+' record import ho gaya. '+skip+' line skip hui.'+
+(errors.length?'<br>'+errors.slice(0,8).map(esc).join('<br>'):'');
+alert(ok+' record import ho gaya')};
+reader.readAsText(file)};
+
+/* ===== EDIT / DELETE ===== */
+window.editLedger=function(i){
+let e=ledger[i];if(!e)return;
+if(e.ref.startsWith('PDC'))return alert('Ye PDC ki entry hai. PDC wale page se Edit karo');
+let date=ask('Date theek karo (YYYY-MM-DD)',e.date);if(date===null)return;
+let memo=ask('Memo theek karo',e.memo);if(memo===null)return;
+let dr=ask('Debit Account Code\n'+coa.map(a=>a.code+' '+a.name).join('\n'),e.dr);if(dr===null)return;
+let cr=ask('Credit Account Code',e.cr);if(cr===null)return;
+let amt=askNum('Amount theek karo',e.amount);if(amt===null)return;
+if(!coa.find(a=>a.code===dr)||!coa.find(a=>a.code===cr))return alert('Account code ghalat hai');
+Object.assign(e,{date,memo,dr,cr,amount:amt});saveAll();renderAll();alert('Entry theek ho gayi')};
+window.deleteLedger=function(i){
+if(ledger[i].ref.startsWith('PDC'))return alert('Ye PDC ki entry hai. PDC wale page se Delete karo');
+if(confirm('Ye galat entry delete kar dun?')){ledger.splice(i,1);saveAll();renderAll()}};
+
+window.editInvoice=function(idx){
+let inv=invoices[idx];
+let cust=ask('Customer name theek karo',inv.cust);if(cust===null)return;
+let date=ask('Date theek karo (YYYY-MM-DD)',inv.date);if(date===null)return;
+let net=askNum('Net amount theek karo',inv.net);if(net===null)return;
+let status=ask('Status: OPEN ya PAID',inv.status);if(status===null)return;
+status=status.toUpperCase()==='PAID'?'PAID':'OPEN';
+ledger=ledger.filter(l=>l.ref!==inv.invNo);
+Object.assign(inv,{cust,date,net,vat:net*0.05,total:net*1.05,status});
+let dr=status==='PAID'?'1020':'1100';
+ledger.push({date,ref:inv.invNo,type:'Invoice',memo:'Sales Invoice - '+cust,dr,cr:'4010',amount:net});
+ledger.push({date,ref:inv.invNo,type:'VAT',memo:'5% Output VAT - '+inv.invNo,dr,cr:'2200',amount:net*0.05});
+saveAll();renderAll();alert('Invoice theek ho gaya')};
+window.deleteInvoice=function(idx){
+if(confirm('Ye invoice delete kar dun?')){
+ledger=ledger.filter(l=>l.ref!==invoices[idx].invNo);invoices.splice(idx,1);saveAll();renderAll()}};
+
+function postExpense(exp){
+ledger.push({date:exp.date,ref:exp.expNo,type:'Expense',memo:exp.supp+': '+exp.memo,dr:exp.cat,cr:exp.pay,amount:exp.net});
+if(exp.vat>0)ledger.push({date:exp.date,ref:exp.expNo,type:'VAT',memo:'5% Input VAT - '+exp.supp,dr:'1200',cr:exp.pay,amount:exp.vat})}
+window.editExpense=function(idx){
+let exp=expenses[idx];
+let supp=ask('Supplier name theek karo',exp.supp);if(supp===null)return;
+let date=ask('Date theek karo (YYYY-MM-DD)',exp.date);if(date===null)return;
+let memo=ask('Memo theek karo',exp.memo);if(memo===null)return;
+let cat=ask('Expense Account Code',exp.cat);if(cat===null)return;
+let pay=ask('Pay: 1020 Bank, 1010 Cash, 2010 Unpaid',exp.pay);if(pay===null)return;
+let net=askNum('Net amount theek karo',exp.net);if(net===null)return;
+let vatRate=exp.net>0?exp.vat/exp.net:0.05;
+ledger=ledger.filter(l=>l.ref!==exp.expNo);
+Object.assign(exp,{supp,date,memo,cat,pay,net,vat:net*vatRate,total:net+net*vatRate,status:pay==='2010'?'UNPAID':'PAID'});
+postExpense(exp);saveAll();renderAll();alert('Expense theek ho gaya')};
+window.deleteExpense=function(idx){
+if(confirm('Ye expense delete kar dun?')){
+ledger=ledger.filter(l=>l.ref!==expenses[idx].expNo);expenses.splice(idx,1);saveAll();renderAll()}};
+
+window.editProduct=function(i){
+let p=products[i];
+let sku=ask('SKU theek karo',p.sku);if(sku===null)return;
+let name=ask('Item name theek karo',p.name);if(name===null)return;
+let price=askNum('Sale price',p.price);if(price===null)return;
+let cost=askNum('Cost price',p.cost);if(cost===null)return;
+let qty=askNum('Qty',p.qty);if(qty===null)return;
+Object.assign(p,{sku,name,price,cost,qty});saveAll();renderAll()};
+window.deleteProduct=function(i){
+if(confirm('Ye product delete kar dun?')){products.splice(i,1);saveAll();renderAll()}};
+
+window.editContact=function(i){
+let c=contacts[i],old=c.name;
+let name=ask('Name theek karo',c.name);if(name===null)return;
+let role=ask('Role: Customer ya Supplier',c.role);if(role===null)return;
+let trn=ask('TRN',c.trn||'');if(trn===null)return;
+let phone=ask('Phone',c.phone||'');if(phone===null)return;
+Object.assign(c,{name,role:role.toLowerCase()==='supplier'?'Supplier':'Customer',trn,phone});
+invoices.forEach(x=>{if(x.cust===old)x.cust=name});
+expenses.forEach(x=>{if(x.supp===old)x.supp=name});
+pdcIn.forEach(x=>{if(x.party===old)x.party=name});
+pdcOut.forEach(x=>{if(x.party===old)x.party=name});
+saveAll();renderAll()};
+window.deleteContact=function(i){
+if(confirm('Ye party delete kar dun?')){contacts.splice(i,1);saveAll();renderAll()}};
+
+window.editAccount=function(i){
+let a=coa[i],old=a.code;
+let code=ask('Account code theek karo',a.code);if(code===null)return;
+if(code!==old&&coa.find(x=>x.code===code))return alert('Ye code pehle se hai');
+let name=ask('Account name theek karo',a.name);if(name===null)return;
+let type=ask('Type: Asset, Liability, Equity, Income, Expense',a.type);if(type===null)return;
+Object.assign(a,{code,name,type});
+ledger.forEach(l=>{if(l.dr===old)l.dr=code;if(l.cr===old)l.cr=code});
+recurring.forEach(r=>{if(r.dr===old)r.dr=code;if(r.cr===old)r.cr=code});
+saveAll();renderAll()};
+window.deleteAccount=function(i){
+let a=coa[i];
+if(ledger.find(l=>l.dr===a.code||l.cr===a.code))
+return alert('Is account me entry hai. Pehle woh entry delete karo');
+if(confirm('Ye account delete kar dun?')){coa.splice(i,1);saveAll();renderAll()}};
+
+window.findJournal=function(){
+let input=document.getElementById('jv-search'),result=document.getElementById('jv-search-result');
+if(!input)return;
+let word=input.value.trim().toLowerCase(),found=0,total=0;
+document.querySelectorAll('#jv-list tr').forEach(row=>{
+let show=word===''||row.innerText.toLowerCase().includes(word);
+row.style.display=show?'':'none';
+if(show&&word!==''){found++;
+let cells=row.querySelectorAll('td');
+if(cells.length>=6)total+=parseFloat(cells[5].innerText.replace(/,/g,''))||0}});
+if(word==='')result.innerText='';
+else if(found===0){result.innerText='Koi Journal Entry nahi mili';result.style.color='#dc2626'}
+else{result.innerText=found+' entry mili. Kul Amount: AED '+total.toFixed(2);result.style.color='#166534'}};
+window.clearJournalSearch=function(){
+document.getElementById('jv-search').value='';findJournal()};
+
+document.querySelectorAll('.menu li').forEach(li=>{
+li.addEventListener('click',function(){
+document.querySelectorAll('.menu li').forEach(x=>x.classList.remove('active'));
+document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+this.classList.add('active');
+document.getElementById(this.getAttribute('data-tab')).classList.add('active');
+renderAll()})});
+
+function addInvLine(){
+const div=document.createElement('div');div.className='line-row';
+const opts=products.map((p,i)=>`<option value="${i}">${p.name} (AED ${p.price})</option>`).join('');
+div.innerHTML=`<select class="l-prod">${opts}</select>
+<input type="number" class="l-qty" value="1" min="1">
+<input type="number" class="l-price" value="${products[0]?products[0].price:0}">
+<select class="l-vat"><option value="0.05">5% VAT</option><option value="0">0% VAT</option></select>
+<button class="btn-red l-del">X</button>`;
+const sel=div.querySelector('.l-prod'),price=div.querySelector('.l-price');
+sel.addEventListener('change',function(){const p=products[this.value];if(p)price.value=p.price;calcInvTotals()});
+div.querySelector('.l-qty').addEventListener('input',calcInvTotals);
+price.addEventListener('input',calcInvTotals);
+div.querySelector('.l-vat').addEventListener('change',calcInvTotals);
+div.querySelector('.l-del').addEventListener('click',function(){div.remove();calcInvTotals()});
+document.getElementById('inv-lines').appendChild(div);calcInvTotals()}
+function calcInvTotals(){
+let net=0,vat=0;
+document.querySelectorAll('#inv-lines .line-row').forEach(row=>{
+const q=parseFloat(row.querySelector('.l-qty').value)||0;
+const p=parseFloat(row.querySelector('.l-price').value)||0;
+const v=parseFloat(row.querySelector('.l-vat').value)||0;
+net+=q*p;vat+=q*p*v});
+document.getElementById('inv-net-lbl').innerText=net.toFixed(2);
+document.getElementById('inv-vat-lbl').innerText=vat.toFixed(2);
+document.getElementById('inv-tot-lbl').innerText=(net+vat).toFixed(2);
+return{net,vat,total:net+vat}}
+document.getElementById('btn-add-inv-line').addEventListener('click',addInvLine);
+addInvLine();
+
+document.getElementById('btn-save-inv').addEventListener('click',function(){
+const cust=document.getElementById('inv-cust').value;
+const date=document.getElementById('inv-date').value;
+const status=document.getElementById('inv-status').value;
+const totals=calcInvTotals();
+if(!cust||totals.total<=0)return alert('Customer aur amount select karo');
+let items=[];
+document.querySelectorAll('#inv-lines .line-row').forEach(row=>{
+const prod=products[row.querySelector('.l-prod').value];
+const qty=parseFloat(row.querySelector('.l-qty').value)||0;
+const price=parseFloat(row.querySelector('.l-price').value)||0;
+const vatRate=parseFloat(row.querySelector('.l-vat').value)||0;
+if(prod&&qty>0){items.push({name:prod.name,qty,price,net:qty*price,vat:qty*price*vatRate});
+if(prod.qty<900)prod.qty=Math.max(0,prod.qty-qty)}});
+const invNo='INV-'+(invoices.length+1001);
+invoices.push({invNo,date,cust,items,net:totals.net,vat:totals.vat,total:totals.total,status});
+const dr=status==='PAID'?'1020':'1100';
+ledger.push({date,ref:invNo,type:'Invoice',memo:'Sales Invoice - '+cust,dr,cr:'4010',amount:totals.net});
+if(totals.vat>0)ledger.push({date,ref:invNo,type:'VAT',memo:'5% Output VAT - '+invNo,dr,cr:'2200',amount:totals.vat});
+saveAll();document.getElementById('inv-lines').innerHTML='';addInvLine();
+alert('Invoice '+invNo+' save ho gaya');renderAll()});
+
+window.receivePayment=function(idx){
+const inv=invoices[idx];inv.status='PAID';
+ledger.push({date:today,ref:inv.invNo,type:'Receipt',memo:'Payment received from '+inv.cust,dr:'1020',cr:'1100',amount:inv.total});
+saveAll();renderAll()};
+
+document.getElementById('btn-save-exp').addEventListener('click',function(){
+const net=parseFloat(document.getElementById('exp-amt').value);
+if(isNaN(net)||net<=0)return alert('Sahi amount likho');
+const vat=net*parseFloat(document.getElementById('exp-vat').value);
+const pay=document.getElementById('exp-pay').value;
+const exp={expNo:'EXP-'+(expenses.length+501),date:document.getElementById('exp-date').value,
+supp:document.getElementById('exp-supp').value,cat:document.getElementById('exp-cat').value,
+pay,net,vat,total:net+vat,memo:document.getElementById('exp-memo').value.trim()||'Supplier Expense',
+status:pay==='2010'?'UNPAID':'PAID'};
+expenses.push(exp);postExpense(exp);saveAll();
+document.getElementById('exp-amt').value='';document.getElementById('exp-memo').value='';
+alert('Expense '+exp.expNo+' save ho gaya');renderAll()});
+
+window.payBill=function(idx){
+const exp=expenses[idx];exp.status='PAID';
+ledger.push({date:today,ref:exp.expNo,type:'Payment',memo:'Paid Bill to '+exp.supp,dr:'2010',cr:'1020',amount:exp.total});
+saveAll();renderAll()};
+
+document.getElementById('btn-transfer').addEventListener('click',function(){
+const from=document.getElementById('tr-from').value,to=document.getElementById('tr-to').value;
+const amt=parseFloat(document.getElementById('tr-amt').value);
+if(isNaN(amt)||amt<=0||from===to)return alert('Alag account aur sahi amount select karo');
+ledger.push({date:document.getElementById('tr-date').value,ref:'TRF-'+(ledger.length+201),
+type:'Transfer',memo:document.getElementById('tr-memo').value.trim()||'Bank / Cash Transfer',
+dr:to,cr:from,amount:amt});
+saveAll();document.getElementById('tr-amt').value='';document.getElementById('tr-memo').value='';
+alert('Transfer save ho gaya');renderAll()});
+
+document.getElementById('btn-add-prod').addEventListener('click',function(){
+const sku=document.getElementById('p-sku').value.trim(),name=document.getElementById('p-name').value.trim();
+if(!sku||!name)return alert('SKU aur Item Name likho');
+products.push({sku,name,price:parseFloat(document.getElementById('p-price').value)||0,
+cost:parseFloat(document.getElementById('p-cost').value)||0,
+qty:parseFloat(document.getElementById('p-qty').value)||0});
+saveAll();['p-sku','p-name','p-price','p-cost','p-qty'].forEach(id=>document.getElementById(id).value='');
+renderAll()});
+
+document.getElementById('btn-add-contact').addEventListener('click',function(){
+const name=document.getElementById('c-name').value.trim();
+if(!name)return alert('Party Name likho');
+contacts.push({name,role:document.getElementById('c-role').value,
+trn:document.getElementById('c-trn').value.trim(),phone:document.getElementById('c-phone').value.trim()});
+saveAll();['c-name','c-trn','c-phone'].forEach(id=>document.getElementById(id).value='');renderAll()});
+
+document.getElementById('btn-save-jv').addEventListener('click',function(){
+const dr=document.getElementById('jv-dr').value,cr=document.getElementById('jv-cr').value;
+const amt=parseFloat(document.getElementById('jv-amt').value);
+if(isNaN(amt)||amt<=0||dr===cr)return alert('Alag Debit Credit aur sahi amount select karo');
+const jvNo='JV-'+(ledger.filter(x=>x.ref.startsWith('JV-')).length+101);
+ledger.push({date:document.getElementById('jv-date').value,ref:jvNo,type:'Journal',
+memo:document.getElementById('jv-memo').value.trim()||'Manual Journal Entry',dr,cr,amount:amt});
+saveAll();document.getElementById('jv-amt').value='';document.getElementById('jv-memo').value='';
+alert('Journal '+jvNo+' save ho gaya');renderAll()});
+
+document.getElementById('btn-add-acc').addEventListener('click',function(){
+const code=document.getElementById('a-code').value.trim(),name=document.getElementById('a-name').value.trim();
+if(!code||!name)return alert('Code aur Name likho');
+if(coa.find(a=>a.code===code))return alert('Ye code pehle se hai. Dusra code do, jaise 301000');
+coa.push({code,name,type:document.getElementById('a-type').value});
+coa.sort((a,b)=>a.code.localeCompare(b.code));saveAll();
+document.getElementById('a-code').value='';document.getElementById('a-name').value='';renderAll()});
+
+document.getElementById('btn-save-comp').addEventListener('click',function(){
+company.name=document.getElementById('comp-name').value.trim()||'MY COMPANY LLC';
+company.trn=document.getElementById('comp-trn').value.trim();
+company.addr=document.getElementById('comp-addr').value.trim();
+saveAll();alert('Company save ho gayi')});
+
+document.getElementById('btn-export-json').addEventListener('click',function(){
+downloadFile(JSON.stringify({company,coa,contacts,products,invoices,expenses,ledger,pdcIn,pdcOut,recInfo,recurring},null,2),
+'Accounting_Backup_'+today+'.json','application/json')});
+
+document.getElementById('import-json').addEventListener('change',function(e){
+const file=e.target.files[0];if(!file)return;
+const reader=new FileReader();
+reader.onload=function(ev){try{const d=JSON.parse(ev.target.result);
+if(d.coa&&d.ledger){company=d.company||company;coa=d.coa;contacts=d.contacts||[];
+products=d.products||[];invoices=d.invoices||[];expenses=d.expenses||[];ledger=d.ledger;
+pdcIn=d.pdcIn||[];pdcOut=d.pdcOut||[];recInfo=d.recInfo||recInfo;recurring=d.recurring||[];
+saveAll();alert('Backup wapis aa gaya');renderAll()}}
+catch(err){alert('Backup file ghalat hai')}};
+reader.readAsText(file)});
+
+document.getElementById('btn-reset').addEventListener('click',function(){
+if(confirm('Saara data delete ho jayega. Pakka?')){
+try{localStorage.clear()}catch(e){}location.reload()}});
+
+function printHeader(title,ref,date){
+return `<div class="print-header"><div><h2 style="margin:0">${company.name}</h2>
+<p style="margin:3px 0;font-size:12px">${company.addr}</p>
+<p style="margin:2px 0;font-size:12px"><strong>TRN:</strong> ${company.trn}</p></div>
+<div style="text-align:right"><h3 style="margin:0">${title}</h3>
+<p style="margin:3px 0"><strong>Ref #:</strong> ${ref}</p>
+<p style="margin:2px 0"><strong>Date:</strong> ${date}</p></div></div>`}
+function doPrint(html){
+document.getElementById('print-area').innerHTML=`<div class="print-box">${html}</div>`;
+setTimeout(()=>window.print(),150)}
+window.doPrint=doPrint;window.printHeader=printHeader;
+
+window.printInvoice=function(idx){
+const inv=invoices[idx],c=contacts.find(x=>x.name===inv.cust);
+const rows=(inv.items&&inv.items.length?inv.items:[{name:'Sales',qty:1,price:inv.net,net:inv.net,vat:inv.vat}])
+.map(it=>`<tr><td>${it.name}</td><td class="num">${it.qty}</td><td class="num">${it.price.toFixed(2)}</td><td class="num">${it.vat.toFixed(2)}</td><td class="num">${(it.net+it.vat).toFixed(2)}</td></tr>`).join('');
+doPrint(`${printHeader('TAX INVOICE',inv.invNo,inv.date)}
+<p><strong>Customer:</strong> ${inv.cust}<br><strong>TRN:</strong> ${c&&c.trn?c.trn:'N/A'}<br><strong>Status:</strong> ${inv.status}</p>
+<table class="print-table"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">VAT</th><th class="num">Total</th></tr></thead><tbody>${rows}</tbody></table>
+<div style="text-align:right"><p>Subtotal: AED ${inv.net.toFixed(2)}</p><p>VAT: AED ${inv.vat.toFixed(2)}</p>
+<h3>Grand Total: AED ${inv.total.toFixed(2)}</h3></div>
+<div class="sig-row"><div class="sig-line">Customer Signature</div><div class="sig-line">Authorized Signatory</div></div>`)};
+
+window.printExpense=function(idx){
+const exp=expenses[idx];
+doPrint(`${printHeader('PAYMENT / EXPENSE VOUCHER',exp.expNo,exp.date)}
+<p><strong>Supplier:</strong> ${exp.supp}<br><strong>Paid Via:</strong> ${getAccLabel(exp.pay)}<br><strong>Memo:</strong> ${exp.memo}</p>
+<table class="print-table"><thead><tr><th>Expense Account</th><th class="num">Net</th><th class="num">VAT</th><th class="num">Total</th></tr></thead>
+<tbody><tr><td>${getAccLabel(exp.cat)}</td><td class="num">${exp.net.toFixed(2)}</td><td class="num">${exp.vat.toFixed(2)}</td><td class="num"><strong>${exp.total.toFixed(2)}</strong></td></tr></tbody></table>
+<div class="sig-row"><div class="sig-line">Prepared By</div><div class="sig-line">Approved By</div><div class="sig-line">Receiver</div></div>`)};
+
+window.printJV=function(ref){
+const jv=ledger.find(x=>x.ref===ref);if(!jv)return;
+doPrint(`${printHeader('JOURNAL VOUCHER',jv.ref,jv.date)}
+<p><strong>Narration:</strong> ${jv.memo}</p>
+<table class="print-table"><thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+<tbody><tr><td>${getAccLabel(jv.dr)}</td><td class="num">${jv.amount.toFixed(2)}</td><td class="num">-</td></tr>
+<tr><td>${getAccLabel(jv.cr)}</td><td class="num">-</td><td class="num">${jv.amount.toFixed(2)}</td></tr>
+<tr style="font-weight:bold"><td>TOTAL</td><td class="num">${jv.amount.toFixed(2)}</td><td class="num">${jv.amount.toFixed(2)}</td></tr></tbody></table>
+<div class="sig-row"><div class="sig-line">Prepared By</div><div class="sig-line">Checked By</div><div class="sig-line">Approved By</div></div>`)};
+
+document.getElementById('btn-print-acc-stmt').addEventListener('click',function(){
+const code=document.getElementById('stmt-acc').value;
+doPrint(`${printHeader('ACCOUNT LEDGER STATEMENT',code,today)}
+<p><strong>Account:</strong> ${getAccLabel(code)}</p>
+<table class="print-table"><tbody>${document.getElementById('stmt-body').innerHTML}</tbody></table>`)});
+document.getElementById('btn-print-gl').addEventListener('click',()=>doPrint(`${printHeader('GENERAL LEDGER','RPT-GL',today)}<table class="print-table"><tbody>${document.getElementById('dash-feed').innerHTML}</tbody></table>`));
+document.getElementById('btn-print-inv').addEventListener('click',()=>doPrint(`${printHeader('INVENTORY STOCK REPORT','RPT-STK',today)}<table class="print-table"><tbody>${document.getElementById('prod-list').innerHTML}</tbody></table>`));
+document.getElementById('btn-print-coa').addEventListener('click',()=>doPrint(`${printHeader('CHART OF ACCOUNTS','RPT-COA',today)}<table class="print-table"><tbody>${document.getElementById('coa-body').innerHTML}</tbody></table>`));
+document.getElementById('btn-print-pnl').addEventListener('click',()=>doPrint(`${printHeader('PROFIT & LOSS','RPT-PNL',today)}${document.getElementById('pnl-report').innerHTML}`));
+document.getElementById('btn-print-bs').addEventListener('click',()=>doPrint(`${printHeader('BALANCE SHEET','RPT-BS',today)}${document.getElementById('bs-report').innerHTML}`));
+document.getElementById('btn-print-tb').addEventListener('click',()=>doPrint(`${printHeader('TRIAL BALANCE','RPT-TB',today)}<table class="print-table"><tbody>${document.getElementById('tb-report').innerHTML}</tbody></table>`));
+document.getElementById('btn-print-vat').addEventListener('click',()=>doPrint(`${printHeader('UAE VAT 201 RETURN','RPT-VAT',today)}${document.getElementById('vat-report').innerHTML}`));
+
+document.getElementById('stmt-acc').addEventListener('change',renderStatement);
+function renderStatement(){
+const code=document.getElementById('stmt-acc').value;let bal=0;
+const rows=ledger.filter(l=>l.dr===code||l.cr===code).map(l=>{
+const dr=l.dr===code?l.amount:0,cr=l.cr===code?l.amount:0;bal+=(dr-cr);
+return `<tr><td>${l.date}</td><td>${l.ref}</td><td>${l.memo}</td>
+<td class="num">${dr?dr.toFixed(2):'-'}</td><td class="num">${cr?cr.toFixed(2):'-'}</td>
+<td class="num">${bal.toFixed(2)}</td></tr>`}).join('');
+document.getElementById('stmt-body').innerHTML=rows||'<tr><td colspan="6">Is account me koi entry nahi</td></tr>'}
+
+function renderAll(){
+const custSel=document.getElementById('inv-cust'),suppSel=document.getElementById('exp-supp'),
+expCat=document.getElementById('exp-cat'),jvDr=document.getElementById('jv-dr'),
+jvCr=document.getElementById('jv-cr'),trFrom=document.getElementById('tr-from'),
+trTo=document.getElementById('tr-to'),stmtAcc=document.getElementById('stmt-acc'),
+pdcInCust=document.getElementById('pdcin-cust'),pdcOutSupp=document.getElementById('pdcout-supp'),
+recDr=document.getElementById('rec-dr'),recCr=document.getElementById('rec-cr');
+const prevStmt=stmtAcc.value,prevRecDr=recDr.value,prevRecCr=recCr.value;
+[custSel,suppSel,expCat,jvDr,jvCr,trFrom,trTo,stmtAcc,pdcInCust,pdcOutSupp,recDr,recCr]
+.forEach(el=>el.innerHTML='');
+contacts.forEach(c=>{
+if(c.role==='Customer'){
+custSel.innerHTML+=`<option value="${c.name}">${c.name}</option>`;
+pdcInCust.innerHTML+=`<option value="${c.name}">${c.name}</option>`}
+else{
+suppSel.innerHTML+=`<option value="${c.name}">${c.name}</option>`;
+pdcOutSupp.innerHTML+=`<option value="${c.name}">${c.name}</option>`}});
+coa.forEach(a=>{
+const opt=`<option value="${a.code}">${a.code} - ${a.name} (${a.type})</option>`;
+jvDr.innerHTML+=opt;jvCr.innerHTML+=opt;stmtAcc.innerHTML+=opt;
+recDr.innerHTML+=opt;recCr.innerHTML+=opt;
+if(a.type==='Expense')expCat.innerHTML+=opt;
+if(a.code==='1010'||a.code==='1020'){trFrom.innerHTML+=opt;trTo.innerHTML+=opt}});
+if(prevStmt)stmtAcc.value=prevStmt;
+recDr.value=prevRecDr||'5100';
+recCr.value=prevRecCr||'1020';
+
+document.getElementById('contact-list').innerHTML=contacts.map((c,i)=>`
+<tr><td>${c.name}</td><td>${c.role}</td><td>${c.trn||'-'}</td><td>${c.phone||'-'}</td>
+<td><button class="btn-orange" onclick="editContact(${i})">Edit</button>
+<button class="btn-red" onclick="deleteContact(${i})">Delete</button></td></tr>`).join('');
+
+document.getElementById('prod-list').innerHTML=products.map((p,i)=>`
+<tr><td>${p.sku}</td><td>${p.name}</td><td class="num">${p.price.toFixed(2)}</td>
+<td class="num">${p.cost.toFixed(2)}</td><td class="num">${p.qty}</td>
+<td class="num">${(p.cost*p.qty).toFixed(2)}</td>
+<td><button class="btn-orange" onclick="editProduct(${i})">Edit</button>
+<button class="btn-red" onclick="deleteProduct(${i})">Delete</button></td></tr>`).join('');
+
+document.getElementById('inv-list').innerHTML=invoices.map((inv,idx)=>`
+<tr><td>${inv.invNo}</td><td>${inv.date}</td><td>${inv.cust}</td>
+<td class="num">${inv.net.toFixed(2)}</td><td class="num">${inv.vat.toFixed(2)}</td>
+<td class="num"><strong>${inv.total.toFixed(2)}</strong></td>
+<td><span class="badge ${inv.status==='PAID'?'b-paid':'b-open'}">${inv.status}</span></td>
+<td><button class="btn-dark" onclick="printInvoice(${idx})">Print</button>
+<button class="btn-orange" onclick="editInvoice(${idx})">Edit</button>
+<button class="btn-red" onclick="deleteInvoice(${idx})">Delete</button>
+${inv.status==='OPEN'?`<button class="btn-blue" onclick="receivePayment(${idx})">Receive Payment</button>`:''}
+</td></tr>`).join('');
+
+document.getElementById('exp-list').innerHTML=expenses.map((exp,idx)=>`
+<tr><td>${exp.expNo}</td><td>${exp.date}</td><td>${exp.supp}</td><td>${getAccLabel(exp.cat)}</td>
+<td class="num">${exp.net.toFixed(2)}</td><td class="num">${exp.vat.toFixed(2)}</td>
+<td class="num"><strong>${exp.total.toFixed(2)}</strong></td>
+<td><span class="badge ${exp.status==='PAID'?'b-paid':'b-open'}">${exp.status}</span></td>
+<td><button class="btn-dark" onclick="printExpense(${idx})">Print</button>
+<button class="btn-orange" onclick="editExpense(${idx})">Edit</button>
+<button class="btn-red" onclick="deleteExpense(${idx})">Delete</button>
+${exp.status==='UNPAID'?`<button class="btn-blue" onclick="payBill(${idx})">Pay Bill</button>`:''}
+</td></tr>`).join('');
+
+document.getElementById('jv-list').innerHTML=ledger.map((l,i)=>({l,i}))
+.filter(x=>x.l.ref.startsWith('JV-')).reverse().map(({l,i})=>`
+<tr><td>${l.ref}</td><td>${l.date}</td><td>${l.memo}</td>
+<td>${getAccLabel(l.dr)}</td><td>${getAccLabel(l.cr)}</td>
+<td class="num">${l.amount.toFixed(2)}</td>
+<td><button class="btn-dark" onclick="printJV('${l.ref}')">Print</button>
+<button class="btn-orange" onclick="editLedger(${i})">Edit</button>
+<button class="btn-red" onclick="deleteLedger(${i})">Delete</button></td></tr>`).join('');
+
+document.getElementById('dash-feed').innerHTML=ledger.map((l,i)=>({l,i})).reverse().map(({l,i})=>`
+<tr><td>${l.date}</td><td>${l.ref}</td><td>${l.type}</td><td>${l.memo}</td>
+<td>${getAccLabel(l.dr)}</td><td>${getAccLabel(l.cr)}</td>
+<td class="num">${l.amount.toFixed(2)}</td>
+<td><button class="btn-orange" onclick="editLedger(${i})">Edit</button>
+<button class="btn-red" onclick="deleteLedger(${i})">Delete</button></td></tr>`).join('');
+
+let income=0,expense=0,assets=0,liabilities=0,equity=0;
+let cashBal=0,bankBal=0,arBal=0,apBal=0,vatOut=0,vatIn=0,pdcInBal=0,pdcOutBal=0;
+let coaHTML='',tbHTML='',totDr=0,totCr=0;
+
+coa.forEach((acc,idx)=>{
+let dr=0,cr=0;
+ledger.forEach(l=>{if(l.dr===acc.code)dr+=l.amount;if(l.cr===acc.code)cr+=l.amount});
+const bal=(acc.type==='Asset'||acc.type==='Expense')?(dr-cr):(cr-dr);
+coaHTML+=`<tr><td>${acc.code}</td><td>${acc.name}</td><td>${acc.type}</td>
+<td class="num">${bal.toFixed(2)}</td>
+<td><button class="btn-orange" onclick="editAccount(${idx})">Edit</button>
+<button class="btn-red" onclick="deleteAccount(${idx})">Delete</button></td></tr>`;
+if(dr!==cr){const d=dr>cr?(dr-cr):0,c=cr>dr?(cr-dr):0;totDr+=d;totCr+=c;
+tbHTML+=`<tr><td>${acc.code}</td><td>${acc.name}</td>
+<td class="num">${d?d.toFixed(2):'-'}</td><td class="num">${c?c.toFixed(2):'-'}</td></tr>`}
+if(acc.type==='Income')income+=bal;
+if(acc.type==='Expense')expense+=bal;
+if(acc.type==='Asset')assets+=bal;
+if(acc.type==='Liability')liabilities+=bal;
+if(acc.type==='Equity')equity+=bal;
+if(acc.code==='1010')cashBal=bal;
+if(acc.code==='1020')bankBal=bal;
+if(acc.code==='1100')arBal=bal;
+if(acc.code==='2010')apBal=bal;
+if(acc.code==='2200')vatOut=bal;
+if(acc.code==='1200')vatIn=bal;
+if(acc.code==='1150')pdcInBal=bal;
+if(acc.code==='2150')pdcOutBal=bal});
+
+tbHTML+=`<tr style="font-weight:bold;background:#f1f5f9"><td colspan="2">TOTAL TRIAL BALANCE</td>
+<td class="num">${totDr.toFixed(2)}</td><td class="num">${totCr.toFixed(2)}</td></tr>`;
+document.getElementById('coa-body').innerHTML=coaHTML;
+document.getElementById('tb-report').innerHTML=tbHTML;
+
+const netProfit=income-expense,netVat=vatOut-vatIn;
+document.getElementById('kpi-cards').innerHTML=`
+<div class="card"><h4>Total Income</h4><div class="val">AED ${income.toFixed(2)}</div></div>
+<div class="card red"><h4>Total Expenses</h4><div class="val">AED ${expense.toFixed(2)}</div></div>
+<div class="card blue"><h4>Net Profit</h4><div class="val">AED ${netProfit.toFixed(2)}</div></div>
+<div class="card orange"><h4>Bank + Cash</h4><div class="val">AED ${(bankBal+cashBal).toFixed(2)}</div></div>
+<div class="card"><h4>Receivables (A/R)</h4><div class="val">AED ${arBal.toFixed(2)}</div></div>
+<div class="card orange"><h4>PDC IN Pending</h4><div class="val">AED ${pdcInBal.toFixed(2)}</div></div>
+<div class="card red"><h4>PDC OUT Pending</h4><div class="val">AED ${pdcOutBal.toFixed(2)}</div></div>`;
+document.getElementById('bank-cards').innerHTML=`
+<div class="card blue"><h4>Business Bank (1020)</h4><div class="val">AED ${bankBal.toFixed(2)}</div></div>
+<div class="card"><h4>Petty Cash (1010)</h4><div class="val">AED ${cashBal.toFixed(2)}</div></div>
+<div class="card orange"><h4>Payables (A/P)</h4><div class="val">AED ${apBal.toFixed(2)}</div></div>
+<div class="card orange"><h4>PDC IN Pending</h4><div class="val">AED ${pdcInBal.toFixed(2)}</div></div>
+<div class="card red"><h4>PDC OUT Pending</h4><div class="val">AED ${pdcOutBal.toFixed(2)}</div></div>`;
+document.getElementById('pnl-report').innerHTML=`
+<table class="print-table">
+<tr><td>Total Sales & Operating Income</td><td class="num">AED ${income.toFixed(2)}</td></tr>
+<tr><td>Less: Total Expenses & COGS</td><td class="num">AED ${expense.toFixed(2)}</td></tr>
+<tr style="font-weight:bold;font-size:15px"><td>NET PROFIT / (LOSS)</td><td class="num">AED ${netProfit.toFixed(2)}</td></tr></table>`;
+document.getElementById('bs-report').innerHTML=`
+<table class="print-table">
+<tr><th>ASSETS (PDC IN samet)</th><th class="num">AED ${assets.toFixed(2)}</th></tr>
+<tr><td>Total Liabilities (PDC OUT samet)</td><td class="num">AED ${liabilities.toFixed(2)}</td></tr>
+<tr><td>Owner Equity / Capital</td><td class="num">AED ${equity.toFixed(2)}</td></tr>
+<tr><td>Current Year Net Profit</td><td class="num">AED ${netProfit.toFixed(2)}</td></tr>
+<tr style="font-weight:bold"><th>TOTAL LIABILITIES & EQUITY</th>
+<th class="num">AED ${(liabilities+equity+netProfit).toFixed(2)}</th></tr></table>`;
+document.getElementById('vat-report').innerHTML=`
+<table class="print-table">
+<tr><td>Output VAT 5%</td><td class="num">AED ${vatOut.toFixed(2)}</td></tr>
+<tr><td>Input VAT 5%</td><td class="num">AED ${vatIn.toFixed(2)}</td></tr>
+<tr style="font-weight:bold;font-size:15px"><td>Net VAT Payable to FTA</td>
+<td class="num">AED ${netVat.toFixed(2)}</td></tr></table>`;
+
+renderStatement();
+renderPDC('in');
+renderPDC('out');
+renderBankRec();
+renderRecurring();
+findJournal();
+}
+
+renderAll();
+/* App khulte hi due recurring entry khud pass kar do */
+postDueRecurring(false);
+document.getElementById('sys-status').innerText=
+"Saqlain Accounting Pro Active - Recurring, Bank Rec, PDC, Excel sab add hai";
+});
+</script>
+</body>
+</html>
