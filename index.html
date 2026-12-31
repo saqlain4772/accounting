@@ -6247,5 +6247,231 @@ document.addEventListener("DOMContentLoaded",function(){
   },3400);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    if(document.getElementById("drafts"))return;
+
+    var menu=document.querySelector(".menu");
+    var main=document.querySelector(".main");
+    if(!menu||!main)return;
+
+    function getDrafts(){
+      try{return JSON.parse(localStorage.getItem("qbfull_drafts")||"[]");}
+      catch(e){return [];}
+    }
+    function saveDrafts(d){
+      localStorage.setItem("qbfull_drafts",JSON.stringify(d));
+    }
+    function money(n){
+      return Number(n||0).toLocaleString("en-US",{
+        minimumFractionDigits:2,maximumFractionDigits:2
+      });
+    }
+
+    var li=document.createElement("li");
+    li.setAttribute("data-tab","drafts");
+    li.innerText="19. Draft Entries";
+    menu.appendChild(li);
+
+    var section=document.createElement("div");
+    section.id="drafts";
+    section.className="section";
+    section.innerHTML=
+      '<div class="panel">'+
+      '<div class="panel-head"><h3>Draft Entries - Pending Entryan</h3></div>'+
+      '<div class="note">Ye entryan abhi hisaab me <b>nahi</b> gini ja rahi. '+
+      'Jab entry pakki ho jaye to <b>Post Karo</b> dabao, phir woh hisaab me aa jayegi.</div><br>'+
+      '<div style="overflow-x:auto"><table><thead><tr>'+
+      '<th>Date</th><th>Qisam</th><th>Detail</th>'+
+      '<th class="num">Amount</th><th>Action</th>'+
+      '</tr></thead><tbody id="draft-list"></tbody></table></div>'+
+      '</div>';
+
+    main.appendChild(section);
+
+    li.addEventListener("click",function(){
+      document.querySelectorAll(".menu li").forEach(function(x){
+        x.classList.remove("active");
+      });
+      document.querySelectorAll(".section").forEach(function(s){
+        s.classList.remove("active");
+      });
+      li.classList.add("active");
+      section.classList.add("active");
+      renderDrafts();
+    });
+
+    window.renderDrafts=function(){
+      var drafts=getDrafts();
+      document.getElementById("draft-list").innerHTML=
+        drafts.map(function(d,i){
+          return "<tr><td>"+d.date+"</td><td>"+d.kind+"</td><td>"+
+            d.detail+"</td><td class='num'>"+money(d.amount)+"</td>"+
+            "<td><button class='btn-green' onclick='postDraft("+i+")'>Post Karo</button> "+
+            "<button class='btn-red' onclick='deleteDraft("+i+")'>Delete</button></td></tr>";
+        }).join("")||
+        '<tr><td colspan="5">Koi draft entry nahi hai</td></tr>';
+    };
+
+    window.deleteDraft=function(i){
+      if(!confirm("Ye draft delete kar dein?"))return;
+      var drafts=getDrafts();
+      drafts.splice(i,1);
+      saveDrafts(drafts);
+      renderDrafts();
+    };
+
+    window.postDraft=function(i){
+      var drafts=getDrafts();
+      var d=drafts[i];
+      if(!d)return;
+      if(!confirm("Is draft ko post kar dein? Phir ye hisaab me aa jayegi."))return;
+
+      var ledger=[];
+      try{ledger=JSON.parse(localStorage.getItem("qbfull_ledger")||"[]");}
+      catch(e){ledger=[];}
+
+      if(d.kind==="Journal"){
+        ledger.push({
+          date:d.date,ref:d.ref||"DRAFT",type:d.type||"Journal",
+          memo:d.memo,dr:d.dr,cr:d.cr,amount:d.amount
+        });
+      }
+
+      if(d.kind==="Invoice"){
+        var invoices=[];
+        try{invoices=JSON.parse(localStorage.getItem("qbfull_invoices")||"[]");}
+        catch(e){invoices=[];}
+
+        var invNo="INV-"+(invoices.length+1001);
+        invoices.push({
+          invNo:invNo,date:d.date,cust:d.customer,items:d.items,
+          net:d.net,vat:d.vat,total:d.total,
+          status:d.pay==="1100"?"OPEN":"PAID"
+        });
+        localStorage.setItem("qbfull_invoices",JSON.stringify(invoices));
+
+        ledger.push({
+          date:d.date,ref:invNo,type:"Invoice",
+          memo:"Sales Invoice - "+d.customer,
+          dr:d.pay,cr:"4010",amount:d.net
+        });
+        if(d.vat>0){
+          ledger.push({
+            date:d.date,ref:invNo,type:"VAT",
+            memo:"5% Output VAT - "+invNo,
+            dr:d.pay,cr:"2200",amount:d.vat
+          });
+        }
+      }
+
+      localStorage.setItem("qbfull_ledger",JSON.stringify(ledger));
+      drafts.splice(i,1);
+      saveDrafts(drafts);
+      renderDrafts();
+      alert("Draft post ho gaya. Ab ye hisaab me aa gaya hai. Page dobara khulay ga.");
+      setTimeout(function(){location.reload();},1200);
+    };
+
+    var journal=document.getElementById("journal");
+    if(journal&&!document.getElementById("journal-draft-btn")){
+      var btn=document.createElement("button");
+      btn.id="journal-draft-btn";
+      btn.className="btn-blue";
+      btn.innerText="Draft Me Rakho";
+      btn.onclick=function(){
+        var date=document.getElementById("j-date").value;
+        var ref=document.getElementById("j-ref").value.trim();
+        var type=document.getElementById("j-type").value;
+        var memo=document.getElementById("j-memo").value.trim();
+        var dr=document.getElementById("j-dr").value;
+        var cr=document.getElementById("j-cr").value;
+        var amount=parseFloat(document.getElementById("j-amount").value)||0;
+
+        if(!date||amount<=0){
+          alert("Date aur Amount likho, phir Draft Me Rakho dabao");
+          return;
+        }
+        if(dr===cr){
+          alert("Debit aur Credit ek hi account nahi ho sakta");
+          return;
+        }
+
+        var drafts=getDrafts();
+        drafts.push({
+          kind:"Journal",date:date,ref:ref,type:type,memo:memo,
+          dr:dr,cr:cr,amount:amount,
+          detail:(memo||type)+" | Dr "+dr+" Cr "+cr
+        });
+        saveDrafts(drafts);
+        alert("Entry Draft me chali gayi. 19. Draft Entries me ja kar dekh sakte ho.");
+      };
+
+      var postBtn=Array.from(journal.querySelectorAll("button"))
+        .find(function(b){return b.innerText.indexOf("Post Journal")!==-1;});
+      if(postBtn&&postBtn.parentNode){
+        postBtn.parentNode.appendChild(btn);
+      }else{
+        journal.appendChild(btn);
+      }
+    }
+
+    var createInvoice=document.getElementById("createinvoice");
+    if(createInvoice&&!document.getElementById("invoice-draft-btn")){
+      var ibtn=document.createElement("button");
+      ibtn.id="invoice-draft-btn";
+      ibtn.className="btn-blue";
+      ibtn.innerText="Draft Me Rakho";
+      ibtn.onclick=function(){
+        var customer=document.getElementById("ci-customer").value.trim();
+        var date=document.getElementById("ci-date").value;
+        var pay=document.getElementById("ci-pay").value;
+        var vatRate=parseFloat(document.getElementById("ci-vat").value)||0;
+
+        var items=[],net=0;
+        document.querySelectorAll("#ci-lines tr").forEach(function(row){
+          var name=row.querySelector(".ci-item").value.trim();
+          var qty=parseFloat(row.querySelector(".ci-qty").value)||0;
+          var price=parseFloat(row.querySelector(".ci-price").value)||0;
+          var amount=qty*price;
+          net+=amount;
+          if(name||amount>0){
+            items.push({
+              name:name||"Item",qty:qty,price:price,
+              net:amount,vat:amount*vatRate
+            });
+          }
+        });
+
+        if(!customer||net<=0){
+          alert("Customer aur Item ki Price likho, phir Draft Me Rakho dabao");
+          return;
+        }
+
+        var vat=net*vatRate;
+        var drafts=getDrafts();
+        drafts.push({
+          kind:"Invoice",date:date,customer:customer,pay:pay,
+          items:items,net:net,vat:vat,amount:net+vat,total:net+vat,
+          detail:"Invoice - "+customer
+        });
+        saveDrafts(drafts);
+        alert("Invoice Draft me chala gaya. 19. Draft Entries me ja kar dekh sakte ho.");
+      };
+
+      var saveBtn=Array.from(createInvoice.querySelectorAll("button"))
+        .find(function(b){return b.innerText.indexOf("Save Invoice")!==-1;});
+      if(saveBtn&&saveBtn.parentNode){
+        saveBtn.parentNode.appendChild(ibtn);
+      }else{
+        createInvoice.appendChild(ibtn);
+      }
+    }
+
+    renderDrafts();
+  },3800);
+});
+  </script>
 </body>
 </html>
