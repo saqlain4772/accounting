@@ -7680,5 +7680,196 @@ document.addEventListener("DOMContentLoaded",function(){
   },7000);
 });
 </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    if(!document.getElementById("creditdebitnotes"))return;
+    if(window.noteEditReady)return;
+    window.noteEditReady=true;
+
+    var editingIndex=-1;
+
+    function getData(key,fallback){
+      try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback));}
+      catch(e){return fallback;}
+    }
+    function money(n){
+      return Number(n||0).toLocaleString("en-US",{
+        minimumFractionDigits:2,maximumFractionDigits:2
+      });
+    }
+
+    window.renderNotes=function(){
+      var notes=getData("qbfull_notes",[]);
+      var list=document.getElementById("note-list");
+      if(!list)return;
+
+      list.innerHTML=notes.map(function(n,i){
+        return "<tr><td>"+n.noteNo+"</td><td>"+n.date+"</td><td>"+
+          n.type+"</td><td>"+n.party+"</td><td>"+(n.reason||"-")+
+          "</td><td class='num'>"+money(n.amount)+
+          "</td><td class='num'>"+money(n.vat)+
+          "</td><td class='num'>"+money(n.total)+"</td>"+
+          "<td style='white-space:nowrap'>"+
+          "<button class='btn-dark' onclick='printNote("+i+")'>Print</button> "+
+          "<button class='btn-blue' onclick='editNote("+i+")'>Edit</button> "+
+          "<button class='btn-red' onclick='deleteNote("+i+")'>Delete</button>"+
+          "</td></tr>";
+      }).join("")||
+      '<tr><td colspan="9">No Credit Note or Debit Note Created Yet</td></tr>';
+    };
+
+    window.editNote=function(i){
+      var notes=getData("qbfull_notes",[]);
+      var n=notes[i];
+      if(!n)return;
+
+      editingIndex=i;
+
+      document.getElementById("note-type").value=n.type;
+      document.getElementById("note-party").value=n.party;
+      document.getElementById("note-date").value=n.date;
+      document.getElementById("note-amount").value=n.amount;
+      document.getElementById("note-vat").value=n.vat>0?"0.05":"0";
+      document.getElementById("note-reason").value=n.reason||"";
+
+      if(window.calcNote)calcNote();
+
+      var msg=document.getElementById("note-msg");
+      msg.style.color="#0077c5";
+      msg.innerText="Editing "+n.noteNo+". Change the details above, then click Save Note.";
+
+      document.getElementById("creditdebitnotes")
+        .scrollIntoView({behavior:"smooth"});
+    };
+
+    window.deleteNote=function(i){
+      var notes=getData("qbfull_notes",[]);
+      var n=notes[i];
+      if(!n)return;
+
+      if(!confirm("Delete "+n.noteNo+"? Its accounting entry will also be removed.")){
+        return;
+      }
+
+      var ledger=getData("qbfull_ledger",[]).filter(function(l){
+        return l.ref!==n.noteNo;
+      });
+
+      notes.splice(i,1);
+
+      localStorage.setItem("qbfull_notes",JSON.stringify(notes));
+      localStorage.setItem("qbfull_ledger",JSON.stringify(ledger));
+
+      editingIndex=-1;
+      renderNotes();
+      alert(n.noteNo+" deleted successfully. The page will reload.");
+      setTimeout(function(){location.reload();},1200);
+    };
+
+    var oldSaveNote=window.saveNote;
+
+    window.saveNote=function(){
+      if(editingIndex===-1){
+        if(oldSaveNote)oldSaveNote();
+        setTimeout(renderNotes,300);
+        return;
+      }
+
+      var notes=getData("qbfull_notes",[]);
+      var old=notes[editingIndex];
+      if(!old){
+        editingIndex=-1;
+        return;
+      }
+
+      var type=document.getElementById("note-type").value;
+      var party=document.getElementById("note-party").value.trim();
+      var date=document.getElementById("note-date").value;
+      var amount=parseFloat(document.getElementById("note-amount").value)||0;
+      var vatRate=parseFloat(document.getElementById("note-vat").value)||0;
+      var reason=document.getElementById("note-reason").value.trim();
+      var vat=amount*vatRate;
+      var total=amount+vat;
+
+      if(!party){
+        alert("Enter the customer or supplier name");
+        return;
+      }
+      if(amount<=0){
+        alert("Enter the amount");
+        return;
+      }
+
+      var noteNo=old.noteNo;
+
+      var ledger=getData("qbfull_ledger",[]).filter(function(l){
+        return l.ref!==noteNo;
+      });
+
+      if(type==="Credit Note"){
+        ledger.push({
+          date:date,ref:noteNo,type:"Credit Note",
+          memo:"Credit Note - "+party+(reason?" - "+reason:""),
+          dr:"4010",cr:"1100",amount:amount
+        });
+        if(vat>0){
+          ledger.push({
+            date:date,ref:noteNo,type:"VAT",
+            memo:"Output VAT reduced - "+noteNo,
+            dr:"2200",cr:"1100",amount:vat
+          });
+        }
+      }else{
+        ledger.push({
+          date:date,ref:noteNo,type:"Debit Note",
+          memo:"Debit Note - "+party+(reason?" - "+reason:""),
+          dr:"2100",cr:"5010",amount:amount
+        });
+        if(vat>0){
+          ledger.push({
+            date:date,ref:noteNo,type:"VAT",
+            memo:"Input VAT reduced - "+noteNo,
+            dr:"2100",cr:"1200",amount:vat
+          });
+        }
+      }
+
+      notes[editingIndex]={
+        noteNo:noteNo,date:date,type:type,party:party,reason:reason,
+        amount:amount,vat:vat,total:total
+      };
+
+      localStorage.setItem("qbfull_notes",JSON.stringify(notes));
+      localStorage.setItem("qbfull_ledger",JSON.stringify(ledger));
+
+      editingIndex=-1;
+
+      document.getElementById("note-party").value="";
+      document.getElementById("note-amount").value="";
+      document.getElementById("note-reason").value="";
+      if(window.calcNote)calcNote();
+      renderNotes();
+
+      var msg=document.getElementById("note-msg");
+      msg.style.color="#166534";
+      msg.innerText=noteNo+" updated successfully.";
+
+      alert(noteNo+" updated successfully. The page will reload.");
+      setTimeout(function(){location.reload();},1200);
+    };
+
+    document.querySelectorAll(".menu li").forEach(function(li){
+      li.addEventListener("click",function(){
+        if(li.getAttribute("data-tab")==="creditdebitnotes"){
+          setTimeout(renderNotes,400);
+        }
+      });
+    });
+
+    renderNotes();
+  },7500);
+});
+  </script>
 </body>
 </html>
