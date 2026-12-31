@@ -1632,5 +1632,165 @@ if ("serviceWorker" in navigator) {
   }
 })();
 </script>
+  <style>
+#dashToggleBtn{
+  position:fixed;top:12px;left:12px;z-index:99997;
+  border:0;border-radius:10px;padding:10px 14px;
+  background:#2ca01c;color:#fff;font-size:18px;font-weight:bold;
+  box-shadow:0 5px 18px rgba(0,0,0,.25);cursor:pointer
+}
+#dashCloseBtn{
+  position:absolute;top:10px;right:10px;z-index:5;
+  border:0;border-radius:8px;padding:6px 11px;
+  background:rgba(0,0,0,.25);color:#fff;font-size:16px;font-weight:bold;cursor:pointer
+}
+.dash-hidden{
+  transform:translateX(-110%) !important;
+  margin-left:0 !important;
+}
+.dash-panel{
+  transition:transform .3s ease !important;
+}
+.dash-main-full{
+  margin-left:0 !important;
+  width:100% !important;
+  max-width:100% !important;
+}
+</style>
+
+<button id="dashToggleBtn" title="Dashboard Open / Close">☰</button>
+
+<script>
+(function(){
+  var toggleBtn = document.getElementById("dashToggleBtn");
+  var panel = null;
+  var mainArea = null;
+  var isOpen = true;
+
+  function findPanel(){
+    var selectors = [
+      "#sidebar", ".sidebar", "#sideBar", ".side-bar",
+      "#dashboard", ".dashboard", "#menu", ".menu",
+      "#nav", ".nav", "aside", "nav"
+    ];
+
+    for(var i=0;i<selectors.length;i++){
+      var el = document.querySelector(selectors[i]);
+      if(el && el.offsetHeight > 300 && el.offsetWidth >= 150 && el.offsetWidth <= 450){
+        return el;
+      }
+    }
+
+    var all = document.querySelectorAll("div, aside, nav, section");
+    var best = null;
+    var bestScore = 0;
+
+    for(var j=0;j<all.length;j++){
+      var item = all[j];
+      var rect = item.getBoundingClientRect();
+      var style = window.getComputedStyle(item);
+      var text = (item.innerText || "").toLowerCase();
+
+      if(rect.left > 30) continue;
+      if(rect.width < 150 || rect.width > 450) continue;
+      if(rect.height < window.innerHeight * 0.6) continue;
+      if(item.id === "authScreen" || item.id === "authBox") continue;
+
+      var score = rect.height;
+      if(style.position === "fixed" || style.position === "absolute") score += 500;
+      if(text.indexOf("dashboard") !== -1) score += 500;
+      if(text.indexOf("invoice") !== -1) score += 200;
+      if(text.indexOf("customer") !== -1) score += 200;
+      if(text.indexOf("company") !== -1) score += 200;
+
+      if(score > bestScore){
+        bestScore = score;
+        best = item;
+      }
+    }
+
+    return best;
+  }
+
+  function findMain(){
+    var selectors = ["main", "#main", ".main", "#content", ".content", "#app", ".app"];
+    for(var i=0;i<selectors.length;i++){
+      var el = document.querySelector(selectors[i]);
+      if(el && el !== panel) return el;
+    }
+    return null;
+  }
+
+  function setDashboard(open){
+    if(!panel) panel = findPanel();
+    if(!mainArea) mainArea = findMain();
+    if(!panel) return;
+
+    isOpen = open;
+    panel.classList.add("dash-panel");
+
+    if(open){
+      panel.classList.remove("dash-hidden");
+      panel.style.display = "";
+      if(mainArea) mainArea.classList.remove("dash-main-full");
+      toggleBtn.textContent = "☰";
+      toggleBtn.style.left = "12px";
+    } else {
+      panel.classList.add("dash-hidden");
+      if(mainArea) mainArea.classList.add("dash-main-full");
+      toggleBtn.textContent = "☰ Dashboard";
+      toggleBtn.style.left = "12px";
+      setTimeout(function(){
+        if(!isOpen) panel.style.display = "none";
+      }, 320);
+    }
+
+    localStorage.setItem("saqlain_dashboard_open", open ? "1" : "0");
+  }
+
+  function addCloseButton(){
+    if(!panel) panel = findPanel();
+    if(!panel || document.getElementById("dashCloseBtn")) return;
+
+    var pos = window.getComputedStyle(panel).position;
+    if(pos === "static") panel.style.position = "relative";
+
+    var closeBtn = document.createElement("button");
+    closeBtn.id = "dashCloseBtn";
+    closeBtn.textContent = "✕";
+    closeBtn.title = "Dashboard Close";
+    closeBtn.onclick = function(e){
+      e.stopPropagation();
+      setDashboard(false);
+    };
+    panel.appendChild(closeBtn);
+  }
+
+  toggleBtn.onclick = function(){
+    if(!panel) panel = findPanel();
+    if(panel && panel.style.display === "none"){
+      panel.style.display = "";
+      setTimeout(function(){ setDashboard(true); }, 30);
+    } else {
+      setDashboard(!isOpen);
+    }
+  };
+
+  window.addEventListener("load", function(){
+    setTimeout(function(){
+      panel = findPanel();
+      mainArea = findMain();
+      addCloseButton();
+
+      var saved = localStorage.getItem("saqlain_dashboard_open");
+      if(saved === "0"){
+        setDashboard(false);
+      } else if(window.innerWidth < 700){
+        setDashboard(false);
+      }
+    }, 600);
+  });
+})();
+</script>
 </body>
 </html>
