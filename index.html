@@ -1,3 +1,5 @@
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2ca01c">
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1375,6 +1377,11 @@ postDueRecurring(false);
 document.getElementById('sys-status').innerText=
 "Saqlain Accounting Pro Active - Recurring, Bank Rec, PDC, Excel sab add hai";
 });
+</script>
+  <script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
 </script>
 </body>
 </html>
