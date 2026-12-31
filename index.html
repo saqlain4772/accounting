@@ -7580,5 +7580,105 @@ document.addEventListener("DOMContentLoaded",function(){
   },6500);
 });
   </script>
+  <style>
+@media print{
+  @page{
+    size:A4;
+    margin:12mm;
+  }
+
+  html,body{
+    width:100% !important;
+    margin:0 !important;
+    padding:0 !important;
+    background:#fff !important;
+  }
+
+  body *{
+    visibility:hidden !important;
+  }
+
+  #print-area,
+  #print-area *{
+    visibility:visible !important;
+  }
+
+  #print-area{
+    display:block !important;
+    position:absolute !important;
+    left:0 !important;
+    top:0 !important;
+    width:100% !important;
+    max-width:100% !important;
+    margin:0 !important;
+    padding:0 !important;
+    background:#fff !important;
+  }
+
+  .print-box{
+    width:100% !important;
+    max-width:100% !important;
+    margin:0 !important;
+    padding:0 !important;
+    border:none !important;
+    box-shadow:none !important;
+    background:#fff !important;
+    color:#000 !important;
+    font-size:13px !important;
+  }
+
+  .print-box h2{
+    font-size:20px !important;
+    margin:0 0 6px 0 !important;
+  }
+
+  .print-box h3{
+    font-size:16px !important;
+  }
+
+  .print-box table{
+    width:100% !important;
+    max-width:100% !important;
+    border-collapse:collapse !important;
+    table-layout:auto !important;
+  }
+
+  .print-box th,
+  .print-box td{
+    padding:7px 6px !important;
+    font-size:12px !important;
+    word-break:break-word !important;
+  }
+
+  .print-box button,
+  .print-box .btn-green,
+  .print-box .btn-blue,
+  .print-box .btn-red,
+  .print-box .btn-dark{
+    display:none !important;
+  }
+
+  .sidebar,
+  .menu,
+  .topbar,
+  .header,
+  #logout-btn,
+  .logout,
+  .settings-btn{
+    display:none !important;
+  }
+}
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    var printArea=document.getElementById("print-area");
+    if(printArea&&printArea.parentNode!==document.body){
+      document.body.appendChild(printArea);
+    }
+  },7000);
+});
+</script>
 </body>
 </html>
