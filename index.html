@@ -1792,5 +1792,297 @@ if ("serviceWorker" in navigator) {
   });
 })();
 </script>
+  <style>
+#odooDashBtn{position:fixed;top:12px;right:12px;z-index:99996;border:0;border-radius:10px;padding:10px 14px;background:#714b67;color:#fff;font-weight:bold;box-shadow:0 5px 18px rgba(0,0,0,.25)}
+#odooDash{position:fixed;inset:0;z-index:99995;background:#f8f9fa;display:none;font-family:Arial,sans-serif;overflow:auto}
+#odooTop{background:#243444;color:#fff;display:flex;align-items:center;gap:18px;padding:13px 16px;position:sticky;top:0;z-index:3}
+#odooTop b{font-size:18px}
+#odooTop span{font-size:14px;opacity:.9}
+#odooClose{margin-left:auto;border:0;border-radius:8px;padding:7px 12px;background:#714b67;color:#fff;font-weight:bold}
+#odooBody{display:flex;min-height:calc(100vh - 50px)}
+#odooIcons{width:46px;background:#1f2d3d;color:#fff;text-align:center;padding-top:14px;font-size:20px;line-height:2.2;flex:0 0 46px}
+#odooSide{width:170px;background:#fff;border-right:1px solid #ddd;padding:18px 14px;flex:0 0 170px}
+#odooSide h4{margin:18px 0 8px;color:#555;font-size:13px;letter-spacing:.5px}
+#odooSide div{padding:8px 10px;border-radius:6px;font-size:14px;color:#333}
+#odooSide .active{background:#d9eaf7}
+#odooMain{flex:1;padding:18px;min-width:0}
+#odooMain h2{margin:0 0 18px;font-weight:normal;color:#444}
+.odooFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;background:#fff;padding:16px;border:1px solid #e3e3e3;margin-bottom:16px}
+.odooFilters select,.odooFilters input{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #bbb;padding:9px 2px;background:#fff;font-size:15px}
+.odooCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0;background:#fff;border:1px solid #e3e3e3}
+.odooCard{padding:16px;border-right:1px solid #eee;background:#fbfbfc}
+.odooCard small{color:#666;font-size:15px}
+.odooCard h1{margin:8px 0;font-size:42px;font-weight:normal;color:#111;word-break:break-word}
+.odooCard p{margin:0;color:#555}
+#odooChartBox{background:#fff;border:1px solid #e3e3e3;margin-top:16px;padding:16px}
+#odooChartBox h3{margin:0 0 12px;color:#276678;border-bottom:2px solid #276678;padding-bottom:8px}
+#odooChart{width:100%;height:280px}
+@media(max-width:700px){
+  #odooSide{display:none}
+  #odooTop span{display:none}
+  #odooMain{padding:12px}
+  .odooCard h1{font-size:34px}
+}
+</style>
+
+<button id="odooDashBtn">📊 Dashboard</button>
+
+<div id="odooDash">
+  <div id="odooTop">
+    <b>▦ Dashboards</b><span>Dashboards</span><span>My Dashboard</span><span>Configuration</span>
+    <button id="odooClose">✕ Close</button>
+  </div>
+
+  <div id="odooBody">
+    <div id="odooIcons">🟠<br>📅<br>👤<br>💎<br>📊<br>🧾<br>💵<br>💳<br>📦<br>🏭<br>🌐</div>
+
+    <div id="odooSide">
+      <h4>FINANCE</h4>
+      <div class="active">Invoicing</div>
+      <h4>LOGISTICS</h4>
+      <div>Purchase</div>
+      <div>Vendors</div>
+      <div>Inventory On Hand</div>
+    </div>
+
+    <div id="odooMain">
+      <h2>Dashboards</h2>
+
+      <div class="odooFilters">
+        <select id="odooDays">
+          <option value="90">Last 90 Days</option>
+          <option value="30">Last 30 Days</option>
+          <option value="365">Last 365 Days</option>
+          <option value="99999">All Time</option>
+        </select>
+        <input id="odooCountry" placeholder="Country">
+        <input id="odooCategory" placeholder="Product Category">
+        <input id="odooProduct" placeholder="Product">
+        <input id="odooSalesperson" placeholder="Salesperson">
+      </div>
+
+      <div style="text-align:right;margin:8px 0;color:#555">↗ Share</div>
+
+      <div class="odooCards">
+        <div class="odooCard">
+          <small>Invoiced</small>
+          <h1 id="odooInvoiced">0</h1>
+          <p id="odooUnpaid">0 unpaid</p>
+        </div>
+        <div class="odooCard">
+          <small>Average Invoice</small>
+          <h1 id="odooAverage">0</h1>
+          <p id="odooCount">0 Invoices</p>
+        </div>
+        <div class="odooCard">
+          <small>DSO</small>
+          <h1 id="odooDso">0 days</h1>
+          <p>in current year</p>
+        </div>
+      </div>
+
+      <div id="odooChartBox">
+        <h3>Invoiced by Month</h3>
+        <canvas id="odooChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var dash=document.getElementById("odooDash");
+  var openBtn=document.getElementById("odooDashBtn");
+  var closeBtn=document.getElementById("odooClose");
+
+  function num(v){
+    if(v===null||v===undefined) return 0;
+    var n=parseFloat(String(v).replace(/[^0-9.\-]/g,""));
+    return isNaN(n)?0:n;
+  }
+
+  function fmt(n){
+    return Math.round(n).toLocaleString("en-US");
+  }
+
+  function getAmount(o){
+    var keys=["grandTotal","totalAmount","invoiceTotal","total","amount","netAmount","balance","dueAmount"];
+    for(var i=0;i<keys.length;i++){
+      if(o[keys[i]]!==undefined && num(o[keys[i]])>0) return num(o[keys[i]]);
+    }
+    return 0;
+  }
+
+  function getDate(o){
+    var keys=["date","invoiceDate","createdAt","issueDate","billDate"];
+    for(var i=0;i<keys.length;i++){
+      if(o[keys[i]]){
+        var d=new Date(o[keys[i]]);
+        if(!isNaN(d)) return d;
+      }
+    }
+    return new Date();
+  }
+
+  function isInvoice(o){
+    if(!o || typeof o!=="object" || Array.isArray(o)) return false;
+    var text=JSON.stringify(o).toLowerCase();
+    var amount=getAmount(o);
+    if(amount<=0) return false;
+    return text.indexOf("invoice")!==-1 || text.indexOf("customer")!==-1 ||
+           text.indexOf("inv-")!==-1 || text.indexOf("due")!==-1 ||
+           o.invoiceNo || o.invoiceNumber || o.customerName;
+  }
+
+  function collect(obj,list,seen){
+    if(!obj || typeof obj!=="object") return;
+    if(seen.indexOf(obj)!==-1) return;
+    seen.push(obj);
+
+    if(isInvoice(obj)){
+      var key=JSON.stringify([obj.invoiceNo||obj.invoiceNumber||obj.id||"",getAmount(obj),getDate(obj).toISOString().slice(0,10),obj.customerName||obj.customer||""]);
+      if(!list.keys[key]){
+        list.keys[key]=1;
+        list.items.push(obj);
+      }
+    }
+
+    for(var k in obj){
+      if(k==="saqlain_users_v1") continue;
+      collect(obj[k],list,seen);
+    }
+  }
+
+  function getInvoices(){
+    var list={items:[],keys:{}};
+    for(var i=0;i<localStorage.length;i++){
+      var key=localStorage.key(i);
+      if(key==="saqlain_users_v1" || key==="saqlain_logged_in_user") continue;
+      try{
+        var data=JSON.parse(localStorage.getItem(key));
+        collect(data,list,[]);
+      }catch(e){}
+    }
+    return list.items;
+  }
+
+  function matches(o){
+    var days=parseInt(document.getElementById("odooDays").value,10);
+    var date=getDate(o);
+    var limit=new Date();
+    limit.setDate(limit.getDate()-days);
+    if(date<limit) return false;
+
+    var text=JSON.stringify(o).toLowerCase();
+    var fields=["odooCountry","odooCategory","odooProduct","odooSalesperson"];
+    for(var i=0;i<fields.length;i++){
+      var v=document.getElementById(fields[i]).value.trim().toLowerCase();
+      if(v && text.indexOf(v)===-1) return false;
+    }
+    return true;
+  }
+
+  function drawChart(invoices){
+    var canvas=document.getElementById("odooChart");
+    var ctx=canvas.getContext("2d");
+    var w=canvas.clientWidth||700;
+    var h=280;
+    canvas.width=w;
+    canvas.height=h;
+    ctx.clearRect(0,0,w,h);
+
+    var months={};
+    var labels=[];
+    invoices.forEach(function(o){
+      var d=getDate(o);
+      var label=d.toLocaleString("en",{month:"short"})+" "+d.getFullYear();
+      if(!months[label]){months[label]=0;labels.push(label);}
+      months[label]+=getAmount(o);
+    });
+
+    labels.sort(function(a,b){return new Date(a)-new Date(b);});
+    labels=labels.slice(-12);
+
+    if(!labels.length){
+      ctx.fillStyle="#777";
+      ctx.font="16px Arial";
+      ctx.fillText("Abhi invoice data nahi mila",20,40);
+      return;
+    }
+
+    var max=0;
+    labels.forEach(function(l){if(months[l]>max)max=months[l];});
+
+    ctx.strokeStyle="#ddd";
+    for(var i=0;i<=4;i++){
+      var y=30+i*55;
+      ctx.beginPath();ctx.moveTo(55,y);ctx.lineTo(w-15,y);ctx.stroke();
+      ctx.fillStyle="#666";ctx.font="12px Arial";
+      ctx.fillText(fmt(max-(max/4*i)),5,y+4);
+    }
+
+    var slot=(w-80)/labels.length;
+    labels.forEach(function(label,index){
+      var value=months[label];
+      var barH=max?value/max*210:0;
+      var x=60+index*slot+8;
+      var y=245-barH;
+      ctx.fillStyle="#714b67";
+      ctx.fillRect(x,y,Math.max(18,slot-18),barH);
+      ctx.fillStyle="#333";
+      ctx.font="11px Arial";
+      ctx.fillText(label,x,265);
+      ctx.fillText(fmt(value),x,y-5);
+    });
+  }
+
+  function refresh(){
+    var invoices=getInvoices().filter(matches);
+    var total=0,unpaid=0;
+
+    invoices.forEach(function(o){
+      var amount=getAmount(o);
+      total+=amount;
+
+      var paid=num(o.paidAmount||o.paid||o.receivedAmount||o.amountPaid);
+      var balance=num(o.balance||o.dueAmount||o.remainingAmount);
+      var status=String(o.status||o.paymentStatus||"").toLowerCase();
+
+      if(balance>0) unpaid+=balance;
+      else if(status.indexOf("unpaid")!==-1 || status.indexOf("due")!==-1 || status.indexOf("pending")!==-1) unpaid+=Math.max(amount-paid,0);
+      else if(paid>0 && paid<amount) unpaid+=amount-paid;
+    });
+
+    var average=invoices.length?total/invoices.length:0;
+    var dso=total?Math.round(unpaid/total*365):0;
+
+    document.getElementById("odooInvoiced").textContent=fmt(total);
+    document.getElementById("odooUnpaid").textContent=fmt(unpaid)+" unpaid";
+    document.getElementById("odooAverage").textContent=fmt(average);
+    document.getElementById("odooCount").textContent=invoices.length+" Invoices";
+    document.getElementById("odooDso").textContent=dso+" days";
+
+    drawChart(invoices);
+  }
+
+  openBtn.onclick=function(){
+    dash.style.display="block";
+    setTimeout(refresh,50);
+  };
+
+  closeBtn.onclick=function(){
+    dash.style.display="none";
+  };
+
+  ["odooDays","odooCountry","odooCategory","odooProduct","odooSalesperson"].forEach(function(id){
+    document.getElementById(id).addEventListener("input",refresh);
+    document.getElementById(id).addEventListener("change",refresh);
+  });
+
+  window.addEventListener("resize",function(){
+    if(dash.style.display==="block") refresh();
+  });
+})();
+</script>
 </body>
 </html>
