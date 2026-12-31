@@ -5429,5 +5429,156 @@ document.addEventListener("DOMContentLoaded",function(){
   },1800);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    if(document.getElementById("assetsliabilities"))return;
+
+    var menu=document.querySelector(".menu");
+    var main=document.querySelector(".main");
+    if(!menu||!main)return;
+
+    var li=document.createElement("li");
+    li.setAttribute("data-tab","assetsliabilities");
+    li.innerText="18. Assets & Liabilities Report";
+    menu.appendChild(li);
+
+    var section=document.createElement("div");
+    section.id="assetsliabilities";
+    section.className="section";
+    section.innerHTML=
+      '<div class="panel">'+
+      '<div class="panel-head"><h3>Assets & Liabilities Report</h3>'+
+      '<button class="btn-dark" onclick="printAssetsLiabilities()">Print Report</button></div>'+
+      '<div id="al-report"></div>'+
+      '</div>';
+
+    main.appendChild(section);
+
+    li.addEventListener("click",function(){
+      document.querySelectorAll(".menu li").forEach(function(x){
+        x.classList.remove("active");
+      });
+      document.querySelectorAll(".section").forEach(function(s){
+        s.classList.remove("active");
+      });
+      li.classList.add("active");
+      section.classList.add("active");
+      renderAssetsLiabilities();
+    });
+
+    function getData(key,fallback){
+      try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback));}
+      catch(e){return fallback;}
+    }
+
+    function money(n){
+      return Number(n||0).toLocaleString("en-US",{
+        minimumFractionDigits:2,maximumFractionDigits:2
+      });
+    }
+
+    window.renderAssetsLiabilities=function(){
+      var coa=getData("qbfull_coa",[]);
+      var ledger=getData("qbfull_ledger",[]);
+      var company=getData("qbfull_comp",{name:"MY COMPANY LLC"});
+      var today=new Date().toISOString().split("T")[0];
+
+      function balance(acc){
+        var dr=0,cr=0;
+        ledger.forEach(function(l){
+          if(l.dr===acc.code)dr+=Number(l.amount)||0;
+          if(l.cr===acc.code)cr+=Number(l.amount)||0;
+        });
+        if(acc.type==="Asset"||acc.type==="Expense")return dr-cr;
+        return cr-dr;
+      }
+
+      var assets=coa.filter(function(a){return a.type==="Asset";});
+      var liabilities=coa.filter(function(a){return a.type==="Liability";});
+      var equity=coa.filter(function(a){return a.type==="Equity";});
+
+      var totalAssets=0,totalLiabilities=0,totalEquity=0;
+
+      function rows(list){
+        return list.map(function(acc){
+          var bal=balance(acc);
+          if(acc.type==="Asset")totalAssets+=bal;
+          if(acc.type==="Liability")totalLiabilities+=bal;
+          if(acc.type==="Equity")totalEquity+=bal;
+          return "<tr><td>"+acc.code+"</td><td>"+acc.name+
+            "</td><td class='num'>"+money(bal)+"</td></tr>";
+        }).join("")||'<tr><td colspan="3">Koi account nahi hai</td></tr>';
+      }
+
+      var assetRows=rows(assets);
+      var liabilityRows=rows(liabilities);
+      var equityRows=rows(equity);
+
+      var totalLiabEquity=totalLiabilities+totalEquity;
+      var difference=totalAssets-totalLiabEquity;
+
+      document.getElementById("al-report").innerHTML=
+        '<p><b>'+company.name+'</b><br>Date: '+today+'</p>'+
+
+        '<div class="kpi-row">'+
+        '<div class="card"><h4>Total Assets</h4><div class="val">AED '+
+        money(totalAssets)+'</div></div>'+
+        '<div class="card red"><h4>Total Liabilities</h4><div class="val">AED '+
+        money(totalLiabilities)+'</div></div>'+
+        '<div class="card blue"><h4>Total Equity</h4><div class="val">AED '+
+        money(totalEquity)+'</div></div>'+
+        '<div class="card orange"><h4>Difference</h4><div class="val">AED '+
+        money(difference)+'</div></div>'+
+        '</div>'+
+
+        '<h3 style="color:#166534">ASSETS - Company ke paas kya hai</h3>'+
+        '<table><thead><tr><th>Code</th><th>Account Name</th>'+
+        '<th class="num">Balance (AED)</th></tr></thead>'+
+        '<tbody>'+assetRows+
+        '<tr><td></td><td><b>Total Assets</b></td>'+
+        '<td class="num"><b>'+money(totalAssets)+'</b></td></tr>'+
+        '</tbody></table>'+
+
+        '<h3 style="color:#dc2626;margin-top:24px">LIABILITIES - Company ne kya dena hai</h3>'+
+        '<table><thead><tr><th>Code</th><th>Account Name</th>'+
+        '<th class="num">Balance (AED)</th></tr></thead>'+
+        '<tbody>'+liabilityRows+
+        '<tr><td></td><td><b>Total Liabilities</b></td>'+
+        '<td class="num"><b>'+money(totalLiabilities)+'</b></td></tr>'+
+        '</tbody></table>'+
+
+        '<h3 style="color:#0077c5;margin-top:24px">EQUITY - Owner ka Capital</h3>'+
+        '<table><thead><tr><th>Code</th><th>Account Name</th>'+
+        '<th class="num">Balance (AED)</th></tr></thead>'+
+        '<tbody>'+equityRows+
+        '<tr><td></td><td><b>Total Equity</b></td>'+
+        '<td class="num"><b>'+money(totalEquity)+'</b></td></tr>'+
+        '</tbody></table>'+
+
+        '<div class="note" style="margin-top:20px">'+
+        '<b>Total Assets:</b> AED '+money(totalAssets)+'<br>'+
+        '<b>Total Liabilities + Equity:</b> AED '+money(totalLiabEquity)+'<br>'+
+        '<b>Difference:</b> AED '+money(difference)+
+        (Math.abs(difference)<0.01
+          ? '<br><span class="ok">Report mil gayi hai. Difference zero hai.</span>'
+          : '<br><span class="bad">Difference hai. Is ka matlab hai Profit ya Loss abhi Capital me nahi gaya, ya koi entry reh gayi hai.</span>')+
+        '</div>';
+    };
+
+    window.printAssetsLiabilities=function(){
+      renderAssetsLiabilities();
+      var printArea=document.getElementById("print-area");
+      printArea.innerHTML='<div class="print-box">'+
+        '<h2>Assets & Liabilities Report</h2>'+
+        document.getElementById("al-report").innerHTML+
+        '</div>';
+      window.print();
+    };
+
+    renderAssetsLiabilities();
+  },2000);
+});
+  </script>
 </body>
 </html>
