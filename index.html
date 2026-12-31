@@ -8098,5 +8098,76 @@ document.addEventListener("DOMContentLoaded",function(){
   },9000);
 });
   </script>
+  <script>
+(function(){
+  var oldSplit=String.prototype.split;
+
+  String.prototype.split=function(separator,limit){
+    if(separator==="se"||separator==="tak"||separator==="nahi"){
+      return [String(this)];
+    }
+    return oldSplit.call(this,separator,limit);
+  };
+
+  function fixText(text){
+    return String(text)
+      .replace(/Purchato/g,"Purchase")
+      .replace(/Expento/g,"Expense")
+      .replace(/Invoito/g,"Invoice")
+      .replace(/Noto/g,"Note")
+      .replace(/Reporto/g,"Report")
+      .replace(/Accounto/g,"Account")
+      .replace(/Paymento/g,"Payment")
+      .replace(/Balanco/g,"Balance")
+      .replace(/Supplier to Kharidari/g,"Buy from Supplier")
+      .replace(/Supplier se Kharidari/g,"Buy from Supplier")
+      .replace(/Purchase - Buy from Supplier/g,"Purchase - Buy from Supplier")
+      .replace(/Kya kharida/g,"What Was Purchased")
+      .replace(/Cash Diya/g,"Cash Paid")
+      .replace(/Bank to Diya/g,"Paid from Bank")
+      .replace(/Bank se Diya/g,"Paid from Bank")
+      .replace(/Save Purchato/g,"Save Purchase")
+      .replace(/Abhi koi Purchato save nahi hai/g,"No Purchases Saved Yet")
+      .replace(/Abhi koi Purchase save nahi hai/g,"No Purchases Saved Yet");
+  }
+
+  function fixPage(){
+    if(!document.body)return;
+
+    var walker=document.createTreeWalker(
+      document.body,NodeFilter.SHOW_TEXT,null,false
+    );
+    var node;
+    while(node=walker.nextNode()){
+      if(node.parentNode&&
+        ["SCRIPT","STYLE"].indexOf(node.parentNode.nodeName)!==-1)continue;
+      var changed=fixText(node.nodeValue);
+      if(changed!==node.nodeValue)node.nodeValue=changed;
+    }
+
+    document.querySelectorAll("option,button").forEach(function(el){
+      var changed=fixText(el.textContent);
+      if(changed!==el.textContent)el.textContent=changed;
+    });
+
+    document.querySelectorAll("[placeholder]").forEach(function(el){
+      el.placeholder=fixText(el.placeholder);
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded",function(){
+    setTimeout(fixPage,6000);
+    setTimeout(fixPage,8000);
+    setTimeout(fixPage,11000);
+
+    document.querySelectorAll(".menu li").forEach(function(li){
+      li.addEventListener("click",function(){
+        setTimeout(fixPage,700);
+        setTimeout(fixPage,1500);
+      });
+    });
+  });
+})();
+  </script>
 </body>
 </html>
