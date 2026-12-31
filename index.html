@@ -1383,5 +1383,149 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js");
 }
 </script>
+  <style>
+#authScreen{position:fixed;inset:0;background:#f4f5f8;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Arial,sans-serif}
+#authBox{background:#fff;width:100%;max-width:380px;border-radius:16px;padding:28px 24px;box-shadow:0 10px 35px rgba(0,0,0,.15)}
+#authBox h1{font-size:24px;margin:0 0 6px;color:#1c2b1a;text-align:center}
+#authBox p{text-align:center;color:#666;margin:0 0 22px;font-size:14px}
+#authBox label{display:block;font-size:14px;font-weight:bold;margin:14px 0 6px;color:#333}
+#authBox input{width:100%;box-sizing:border-box;padding:13px;border:1px solid #ccc;border-radius:10px;font-size:16px}
+#authBtn{width:100%;margin-top:22px;padding:14px;border:0;border-radius:10px;background:#2ca01c;color:#fff;font-size:17px;font-weight:bold}
+#authSwitch{width:100%;margin-top:12px;padding:12px;border:0;background:none;color:#2ca01c;font-size:15px;font-weight:bold}
+#authMsg{min-height:22px;margin-top:14px;text-align:center;font-size:14px;color:#c62828}
+#logoutBtn{position:fixed;right:14px;bottom:14px;z-index:99998;border:0;border-radius:30px;padding:11px 18px;background:#1c2b1a;color:#fff;font-weight:bold;box-shadow:0 5px 18px rgba(0,0,0,.25)}
+</style>
+
+<div id="authScreen">
+  <div id="authBox">
+    <h1 id="authTitle">Login</h1>
+    <p>Saqlain Accounting Pro</p>
+
+    <label>Naam</label>
+    <input id="authName" type="text" placeholder="Apna naam likho" style="display:none">
+
+    <label>Email ya Mobile Number</label>
+    <input id="authUser" type="text" placeholder="Email ya mobile number">
+
+    <label>Password</label>
+    <input id="authPass" type="password" placeholder="Password likho">
+
+    <button id="authBtn">Login</button>
+    <button id="authSwitch">Account nahi hai? Create Account</button>
+    <div id="authMsg"></div>
+  </div>
+</div>
+
+<button id="logoutBtn" style="display:none">Logout</button>
+
+<script>
+(function(){
+  var mode = "login";
+  var screen = document.getElementById("authScreen");
+  var title = document.getElementById("authTitle");
+  var nameInput = document.getElementById("authName");
+  var userInput = document.getElementById("authUser");
+  var passInput = document.getElementById("authPass");
+  var mainBtn = document.getElementById("authBtn");
+  var switchBtn = document.getElementById("authSwitch");
+  var msg = document.getElementById("authMsg");
+  var logoutBtn = document.getElementById("logoutBtn");
+
+  function getUsers(){
+    try { return JSON.parse(localStorage.getItem("saqlain_users_v1") || "[]"); }
+    catch(e){ return []; }
+  }
+
+  function saveUsers(users){
+    localStorage.setItem("saqlain_users_v1", JSON.stringify(users));
+  }
+
+  function showApp(user){
+    localStorage.setItem("saqlain_logged_in_user", user);
+    screen.style.display = "none";
+    logoutBtn.style.display = "block";
+  }
+
+  function setMode(newMode){
+    mode = newMode;
+    msg.textContent = "";
+    if(mode === "create"){
+      title.textContent = "Create Account";
+      nameInput.style.display = "block";
+      mainBtn.textContent = "Create Account";
+      switchBtn.textContent = "Account hai? Login karo";
+    } else {
+      title.textContent = "Login";
+      nameInput.style.display = "none";
+      mainBtn.textContent = "Login";
+      switchBtn.textContent = "Account nahi hai? Create Account";
+    }
+  }
+
+  switchBtn.onclick = function(){
+    setMode(mode === "login" ? "create" : "login");
+  };
+
+  mainBtn.onclick = function(){
+    var name = nameInput.value.trim();
+    var user = userInput.value.trim().toLowerCase();
+    var pass = passInput.value;
+
+    if(!user || !pass){
+      msg.textContent = "Email/mobile aur password likho.";
+      return;
+    }
+
+    if(pass.length < 4){
+      msg.textContent = "Password kam se kam 4 harf ka rakho.";
+      return;
+    }
+
+    var users = getUsers();
+    var found = null;
+
+    for(var i=0;i<users.length;i++){
+      if(users[i].user === user){ found = users[i]; break; }
+    }
+
+    if(mode === "create"){
+      if(!name){
+        msg.textContent = "Apna naam likho.";
+        return;
+      }
+      if(found){
+        msg.textContent = "Ye account pehle se bana hua hai. Login karo.";
+        return;
+      }
+      users.push({name:name, user:user, pass:pass});
+      saveUsers(users);
+      showApp(user);
+    } else {
+      if(!found){
+        msg.textContent = "Account nahi mila. Pehle Create Account karo.";
+        return;
+      }
+      if(found.pass !== pass){
+        msg.textContent = "Password ghalat hai.";
+        return;
+      }
+      showApp(user);
+    }
+  };
+
+  logoutBtn.onclick = function(){
+    localStorage.removeItem("saqlain_logged_in_user");
+    location.reload();
+  };
+
+  var loggedIn = localStorage.getItem("saqlain_logged_in_user");
+  if(loggedIn){
+    screen.style.display = "none";
+    logoutBtn.style.display = "block";
+  } else {
+    setMode(getUsers().length ? "login" : "create");
+  }
+})();
+</script>
 </body>
 </html>
