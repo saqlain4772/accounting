@@ -6877,5 +6877,214 @@ document.addEventListener("DOMContentLoaded",function(){
   },4600);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    var dict={
+      "Date se Report Find Karo":"Find Report by Date",
+      "From Date":"From Date",
+      "To Date":"To Date",
+      "Find Karo":"Find",
+      "Saari Date":"All Dates",
+      "Bank Statement Upload Karo - Excel ya PDF":"Upload Bank Statement - Excel or PDF",
+      "Excel ya PDF file select karo":"Select Excel or PDF file",
+      "Statement Parho":"Read Statement",
+      "Match Karke Tick Lagao":"Match and Tick",
+      "Bank Account aur Bank Statement ka Difference":"Bank Account and Bank Statement Difference",
+      "Bank Statement Balance (AED)":"Bank Statement Balance (AED)",
+      "Difference Dekho":"Show Difference",
+      "App me Bank Account Balance":"Bank Account Balance in App",
+      "Uncleared Aana Hai":"Uncleared Receipts",
+      "Uncleared Jana Hai":"Uncleared Payments",
+      "Cleared Balance":"Cleared Balance",
+      "Draft Entries - Pending Entryan":"Draft Entries - Pending Entries",
+      "Draft Me Rakho":"Save as Draft",
+      "Post Karo":"Post",
+      "Analytical Account Banao":"Create Analytical Account",
+      "Analytical Account ka Naam":"Analytical Account Name",
+      "Qisam":"Type",
+      "Entryan":"Entries",
+      "Analytical Report":"Analytical Report",
+      "Analytical Account select karo":"Select Analytical Account",
+      "Print Report":"Print Report",
+      "Koi nahi":"None",
+      "Customer ka naam likho":"Enter customer name",
+      "Item ka naam":"Item name",
+      "Credit - Udhar, Baad me Milega":"Credit - Receive Later",
+      "Cash Mila - Petty Cash":"Cash Received - Petty Cash",
+      "Bank me Mila - Business Bank":"Received in Bank - Business Bank",
+      "Misal: Deira, Dubai":"Example: Deira, Dubai",
+      "Misal: Dubai Branch":"Example: Dubai Branch",
+      "Statement par likha balance":"Balance shown on statement",
+      "Abhi koi statement upload nahi hui":"No statement uploaded yet",
+      "Koi draft entry nahi hai":"No draft entries",
+      "Abhi koi Analytical Account nahi bana. Upar naam likh kar banao.":
+        "No Analytical Account created yet. Enter a name above to create one.",
+      "Is date me koi entry nahi":"No entries in this date range",
+      "Koi account nahi hai":"No accounts",
+      "Item likho, yahan nazar aayega":"Enter an item, it will appear here",
+      "MATCH HO GAYI - TICK LAG GAYA":"MATCHED - TICKED",
+      "APP ME NAHI MILI - ENTRY BANANI PAREGI":"NOT FOUND IN APP - ENTRY REQUIRED",
+      "ASSETS - Company ke paas kya hai":"ASSETS - What the company owns",
+      "LIABILITIES - Company ne kya dena hai":"LIABILITIES - What the company owes",
+      "EQUITY - Owner ka Capital":"EQUITY - Owner Capital",
+      "Report mil gayi hai. Difference zero hai.":
+        "Report matched. Difference is zero.",
+      "Difference hai. Is ka matlab hai Profit ya Loss abhi Capital me nahi gaya, ya koi entry reh gayi hai.":
+        "There is a difference. Profit or Loss has not been transferred to Capital yet, or an entry is missing."
+    };
+
+    var phrases=[
+      ["Ye entryan abhi hisaab me","These entries are not included in the accounts"],
+      ["nahi","not"],
+      ["gini ja rahi","yet"],
+      ["Jab entry pakki ho jaye to","When the entry is final, click"],
+      ["dabao, phir woh hisaab me aa jayegi","and it will be included in the accounts"],
+      ["Bank se mili hui statement ki","Select the bank statement"],
+      ["file select karo","file"],
+      ["phir","then click"],
+      ["Entryan neeche nazar aayengi","Entries will appear below"],
+      ["jo entry app me mil jayegi","entries found in the app"],
+      ["us par Bank Reconciliation me khud tick lag jayega","will be ticked automatically in Bank Reconciliation"],
+      ["Analytical Account se entryan alag alag hisso me baant sakte ho","Use Analytical Accounts to split entries into separate parts"],
+      ["jaise","such as"],
+      ["Phir har hisse ki alag report milegi ke us me kitna aaya aur kitna gaya",
+       "You will get a separate report for each part showing money in and money out"],
+      ["Upar Bank Statement Balance likho, phir Difference nazar aayega.",
+       "Enter the Bank Statement Balance above to see the difference."],
+      ["Difference zero hai. App ka Bank Balance aur Statement Balance barabar hain.",
+       "Difference is zero. The app bank balance and statement balance are equal."],
+      ["Wajah mil gayi","Reason found"],
+      ["Statement Balance me ye mila kar App ka Balance ban jata hai.",
+       "Adding these to the statement balance gives the app balance."],
+      ["Cleared Balance se Statement ka farq","Difference between cleared balance and statement is"],
+      ["Statement ki har entry par tick lagao. Agar phir bhi farq rahe to",
+       "Tick every statement entry. If a difference remains,"],
+      ["koi entry likhna bhool gaye ho, jaise bank charges ya bank profit.",
+       "an entry may be missing, such as bank charges or bank profit."],
+      ["Report:","Report:"],
+      ["se","to"],
+      ["tak",""],
+      ["Date:","Date:"],
+      ["hisaab","accounts"],
+      ["entryan","entries"],
+      ["Entryan","Entries"],
+      ["dabao","click"],
+      ["likho","enter"],
+      ["select karo","select"],
+      ["nazar aayega","will appear"],
+      ["nazar aayegi","will appear"],
+      ["ho gaya","done"],
+      ["ho gayi","done"],
+      ["chahiye","required"],
+      ["banao","create"],
+      ["Banao","Create"],
+      ["Karo",""],
+      ["kar dein","delete"],
+      ["pehle se bana hua hai","already exists"],
+      ["Kam se kam ek line rehni chahiye","At least one line is required"],
+      ["Customer Name likho","Enter customer name"],
+      ["Item, Qty aur Price likho","Enter item, quantity and price"],
+      ["Invoice save ho gaya. Number:","Invoice saved. Number:"],
+      ["Date aur Amount likho, phir","Enter date and amount, then click"],
+      ["Debit aur Credit ek hi account nahi ho sakta",
+       "Debit and Credit cannot be the same account"],
+      ["Entry Draft me chali gayi.","Entry saved as draft."],
+      ["Invoice Draft me chala gaya.","Invoice saved as draft."],
+      ["me ja kar dekh sakte ho","to view it"],
+      ["Ye draft delete kar dein?","Delete this draft?"],
+      ["Is draft ko post kar dein? Phir ye hisaab me aa jayegi.",
+       "Post this draft? It will then be included in the accounts."],
+      ["Draft post ho gaya. Ab ye hisaab me aa gaya hai. Page dobara khulay ga.",
+       "Draft posted. It is now included in the accounts. The page will reload."],
+      ["Analytical Account ka naam likho","Enter Analytical Account name"],
+      ["Ye Analytical Account pehle se bana hua hai",
+       "This Analytical Account already exists"],
+      ["Analytical Account ban gaya:","Analytical Account created:"],
+      ["delete kar dein? Entryan delete nahi hongi.",
+       "delete? Entries will not be deleted."],
+      ["Pehle Analytical Account banao.","Create an Analytical Account first."],
+      ["Is Analytical Account me is date me koi entry nahi hai",
+       "No entries for this Analytical Account in this date range"],
+      ["Pehle Excel ya PDF file select karo","Select an Excel or PDF file first"],
+      ["Statement parh raha hoon, thoda intezaar karo...",
+       "Reading statement, please wait..."],
+      ["entry statement se mil gayi. Ab","entries found in the statement. Now click"],
+      ["Statement me entry nahi mili. Excel file me Date aur Amount wale column honay chahiye. PDF agar photo wali hai to woh nahi parhi jayegi, bank se Excel statement mango.",
+       "No entries found in the statement. The Excel file must have Date and Amount columns. A scanned PDF cannot be read; request an Excel statement from the bank."],
+      ["File nahi parhi gayi. Excel ki .xlsx ya .csv file, ya bank ki asli PDF statement try karo.",
+       "File could not be read. Try an Excel .xlsx or .csv file, or the original bank PDF statement."],
+      ["Pehle Statement Parho dabao","Click Read Statement first"],
+      ["entry match ho gayi aur tick lag gaya.","entries matched and ticked."],
+      ["entry app me nahi mili.","entries not found in the app."],
+      ["Page dobara khulay ga taake Bank Reconciliation update ho jaye.",
+       "The page will reload to update Bank Reconciliation."],
+      ["From Date, To Date se pehle honi chahiye",
+       "From Date must be before To Date"],
+      ["Output VAT - Sales par liya","Output VAT - Charged on Sales"],
+      ["Input VAT - Purchase par diya","Input VAT - Paid on Purchases"],
+      ["VAT Dena Hai / Wapas Lena Hai","VAT Payable / Refundable"]
+    ];
+
+    function translate(text){
+      if(!text)return text;
+      var trimmed=text.trim();
+      if(dict[trimmed])return text.replace(trimmed,dict[trimmed]);
+      var out=text;
+      phrases.forEach(function(pair){
+        out=out.split(pair[0]).join(pair[1]);
+      });
+      return out;
+    }
+
+    var translating=false;
+    function translatePage(){
+      if(translating)return;
+      translating=true;
+
+      var walker=document.createTreeWalker(
+        document.body,NodeFilter.SHOW_TEXT,null,false
+      );
+      var node;
+      while(node=walker.nextNode()){
+        if(node.parentNode&&
+          ["SCRIPT","STYLE"].indexOf(node.parentNode.nodeName)!==-1)continue;
+        var changed=translate(node.nodeValue);
+        if(changed!==node.nodeValue)node.nodeValue=changed;
+      }
+
+      document.querySelectorAll("[placeholder]").forEach(function(el){
+        el.placeholder=translate(el.placeholder);
+      });
+      document.querySelectorAll("input[type='button'],input[type='submit']")
+        .forEach(function(el){el.value=translate(el.value);});
+
+      translating=false;
+    }
+
+    var oldAlert=window.alert;
+    window.alert=function(message){
+      oldAlert(translate(String(message)));
+      setTimeout(translatePage,300);
+    };
+    var oldConfirm=window.confirm;
+    window.confirm=function(message){
+      return oldConfirm(translate(String(message)));
+    };
+
+    translatePage();
+    new MutationObserver(function(){
+      setTimeout(translatePage,200);
+    }).observe(document.body,{childList:true,subtree:true});
+
+    document.querySelectorAll(".menu li").forEach(function(li){
+      li.addEventListener("click",function(){
+        setTimeout(translatePage,400);
+        setTimeout(translatePage,900);
+      });
+    });
+  },5000);
+});
+  </script>
 </body>
 </html>
