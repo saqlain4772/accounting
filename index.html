@@ -8565,5 +8565,103 @@ document.addEventListener("DOMContentLoaded",function(){
   },15500);
 });
   </script>
+  <script>
+(function(){
+  if(window.stockShift5Ready)return;
+  window.stockShift5Ready=true;
+
+  var tries=0;
+
+  var timer=setInterval(function(){
+    tries++;
+
+    var menu=document.querySelector(".menu");
+    var stockSection=document.getElementById("stockfind");
+    var wrapper=document.getElementById("stock-inside-4")||
+                document.getElementById("stock-inside-5");
+
+    if(!menu||(!stockSection&&!wrapper)){
+      if(tries>60)clearInterval(timer);
+      return;
+    }
+
+    var items=Array.from(menu.querySelectorAll("li"));
+    var productItem=items.find(function(li){
+      return li.innerText.toLowerCase().indexOf("products")!==-1;
+    });
+    var stockItem=items.find(function(li){
+      return li.getAttribute("data-tab")==="stockfind"||
+        li.innerText.toLowerCase().indexOf("stock find")!==-1;
+    });
+
+    if(!productItem){
+      if(tries>60)clearInterval(timer);
+      return;
+    }
+
+    var productSection=document.getElementById(
+      productItem.getAttribute("data-tab")
+    );
+    if(!productSection){
+      if(tries>60)clearInterval(timer);
+      return;
+    }
+
+    if(!wrapper){
+      wrapper=document.createElement("div");
+      wrapper.id="stock-inside-5";
+      wrapper.style.marginTop="20px";
+      while(stockSection.firstChild){
+        wrapper.appendChild(stockSection.firstChild);
+      }
+    }
+
+    if(wrapper.parentNode!==productSection){
+      productSection.appendChild(wrapper);
+    }
+
+    if(stockSection)stockSection.style.display="none";
+    if(stockItem)stockItem.remove();
+
+    Array.from(menu.querySelectorAll("li")).forEach(function(li,i){
+      var name=li.innerText.replace(/^\s*\d+\.\s*/,"").trim();
+      li.innerText=(i+1)+". "+name;
+    });
+
+    var search=document.getElementById("stock-search");
+    if(search)search.placeholder="Enter Item Name";
+
+    wrapper.querySelectorAll("button").forEach(function(btn){
+      if(btn.innerText.trim()==="Saara Stock")btn.innerText="All Stock";
+      if(btn.innerText.trim()==="Find Karo")btn.innerText="Find";
+    });
+
+    var msg=document.getElementById("stock-msg");
+    if(msg){
+      msg.innerText=msg.innerText
+        .replace("item mile","items found")
+        .replace("Total Stock Qty","Total Stock Quantity");
+    }
+
+    var list=document.getElementById("stock-list");
+    if(list){
+      list.innerHTML=list.innerHTML.replace(
+        "Ye item stock me nahi mila",
+        "This item was not found in stock"
+      );
+    }
+
+    productItem.addEventListener("click",function(){
+      setTimeout(function(){
+        if(window.findStock)findStock();
+      },500);
+    });
+
+    if(window.findStock)findStock();
+
+    clearInterval(timer);
+  },500);
+})();
+  </script>
 </body>
 </html>
