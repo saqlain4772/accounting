@@ -7086,5 +7086,85 @@ document.addEventListener("DOMContentLoaded",function(){
   },5000);
 });
   </script>
+     <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    if(document.getElementById("change-password-panel"))return;
+
+    var settings=
+      document.getElementById("settings")||
+      document.getElementById("company")||
+      document.querySelector(".main .section:last-child");
+
+    if(!settings)return;
+
+    var panel=document.createElement("div");
+    panel.className="panel";
+    panel.id="change-password-panel";
+    panel.innerHTML=
+      '<div class="panel-head"><h3>Change Password</h3></div>'+
+      '<div class="note">Enter your current password, then enter the new password twice. '+
+      'Next time you open the app, login with the new password. '+
+      'Write the new password somewhere safe. If you forget it, you will not be able to login.</div><br>'+
+      '<div class="form-grid">'+
+      '<div><label>Current Password</label>'+
+      '<input type="password" id="pass-current" placeholder="Current password"></div>'+
+      '<div><label>New Password</label>'+
+      '<input type="password" id="pass-new" placeholder="New password"></div>'+
+      '<div><label>Confirm New Password</label>'+
+      '<input type="password" id="pass-confirm" placeholder="Enter new password again"></div>'+
+      '<div style="display:flex;align-items:flex-end">'+
+      '<button class="btn-green" style="width:100%" onclick="changeAppPassword()">Change Password</button></div>'+
+      '</div>'+
+      '<p id="pass-msg" style="font-weight:bold"></p>';
+
+    settings.appendChild(panel);
+
+    window.changeAppPassword=function(){
+      var current=document.getElementById("pass-current").value;
+      var newPass=document.getElementById("pass-new").value;
+      var confirmPass=document.getElementById("pass-confirm").value;
+      var msg=document.getElementById("pass-msg");
+
+      var savedPassword=localStorage.getItem("qbfull_pass")||"admin123";
+
+      function show(text,color){
+        msg.style.color=color;
+        msg.innerText=text;
+      }
+
+      if(!current||!newPass||!confirmPass){
+        show("Fill all three password boxes.","#dc2626");
+        return;
+      }
+      if(current!==savedPassword){
+        show("Current password is wrong.","#dc2626");
+        return;
+      }
+      if(newPass.length<4){
+        show("New password must be at least 4 characters.","#dc2626");
+        return;
+      }
+      if(newPass!==confirmPass){
+        show("New password and confirm password do not match.","#dc2626");
+        return;
+      }
+      if(newPass===current){
+        show("New password is the same as the current password.","#dc2626");
+        return;
+      }
+
+      localStorage.setItem("qbfull_pass",newPass);
+
+      document.getElementById("pass-current").value="";
+      document.getElementById("pass-new").value="";
+      document.getElementById("pass-confirm").value="";
+
+      show("Password changed successfully. Next time, login with the new password.","#166534");
+      alert("Password changed successfully. Next time, login with the new password.");
+    };
+  },5400);
+});
+     </script>      
 </body>
 </html>
