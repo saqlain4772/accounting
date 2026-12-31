@@ -4218,5 +4218,141 @@ document.addEventListener("DOMContentLoaded",function(){
   clearJVLines();
 });
 </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    var oldSelect=document.getElementById("jv-dr");
+    if(!oldSelect)return;
+
+    var accounts=Array.from(oldSelect.options).map(function(opt){
+      return {
+        code:opt.value,
+        name:opt.text.replace(/^\S+\s+/,""),
+        text:opt.text
+      };
+    });
+
+    if(!document.getElementById("jv-code-list")){
+      var codeList=document.createElement("datalist");
+      codeList.id="jv-code-list";
+      accounts.forEach(function(acc){
+        var o=document.createElement("option");
+        o.value=acc.code;
+        o.label=acc.name;
+        codeList.appendChild(o);
+      });
+      document.body.appendChild(codeList);
+    }
+
+    if(!document.getElementById("jv-name-list")){
+      var nameList=document.createElement("datalist");
+      nameList.id="jv-name-list";
+      accounts.forEach(function(acc){
+        var o=document.createElement("option");
+        o.value=acc.name;
+        o.label=acc.code;
+        nameList.appendChild(o);
+      });
+      document.body.appendChild(nameList);
+    }
+
+    var journal=document.getElementById("journal");
+    var headRow=journal.querySelector("table thead tr");
+    if(headRow){
+      if(headRow.children[2])headRow.children[2].innerText="Account Number";
+      if(headRow.children[3])headRow.children[3].innerText="Account Name";
+    }
+
+    function findByCode(word){
+      word=word.trim().toLowerCase();
+      return accounts.find(function(acc){
+        return acc.code.toLowerCase()===word;
+      })||accounts.find(function(acc){
+        return acc.code.toLowerCase().indexOf(word)===0;
+      });
+    }
+
+    function findByName(word){
+      word=word.trim().toLowerCase();
+      return accounts.find(function(acc){
+        return acc.name.toLowerCase()===word;
+      })||accounts.find(function(acc){
+        return acc.name.toLowerCase().indexOf(word)!==-1;
+      });
+    }
+
+    function makeBoth(row){
+      if(!row||row.getAttribute("data-jv-both")==="1")return;
+      row.setAttribute("data-jv-both","1");
+
+      var select=row.querySelector(".jv-line-acc");
+      var codeInput=row.querySelector(".jv-acc-search");
+      var nameInput=row.querySelector(".jv-line-acc-name");
+      if(!select||!codeInput||!nameInput)return;
+
+      codeInput.setAttribute("list","jv-code-list");
+      codeInput.placeholder="Number likho";
+      codeInput.value=select.value;
+
+      nameInput.removeAttribute("readonly");
+      nameInput.setAttribute("list","jv-name-list");
+      nameInput.placeholder="Naam likho";
+      nameInput.style.background="#fff";
+
+      var current=accounts.find(function(acc){
+        return acc.code===select.value;
+      });
+      if(current)nameInput.value=current.name;
+
+      function setAccount(acc,from){
+        if(!acc)return;
+        select.value=acc.code;
+        if(from!=="code")codeInput.value=acc.code;
+        if(from!=="name")nameInput.value=acc.name;
+        select.dispatchEvent(new Event("change"));
+      }
+
+      codeInput.addEventListener("input",function(){
+        var acc=findByCode(codeInput.value);
+        if(acc&&acc.code===codeInput.value.trim()){
+          setAccount(acc,"code");
+        }
+      });
+
+      codeInput.addEventListener("change",function(){
+        var acc=findByCode(codeInput.value);
+        if(acc){
+          codeInput.value=acc.code;
+          setAccount(acc,"code");
+        }
+      });
+
+      nameInput.addEventListener("input",function(){
+        var acc=findByName(nameInput.value);
+        if(acc&&acc.name.toLowerCase()===nameInput.value.trim().toLowerCase()){
+          setAccount(acc,"name");
+        }
+      });
+
+      nameInput.addEventListener("change",function(){
+        var acc=findByName(nameInput.value);
+        if(acc){
+          nameInput.value=acc.name;
+          setAccount(acc,"name");
+        }
+      });
+    }
+
+    document.querySelectorAll("#jv-lines tr").forEach(makeBoth);
+
+    var oldAddJVLine=window.addJVLine;
+    window.addJVLine=function(){
+      oldAddJVLine();
+      var rows=document.querySelectorAll("#jv-lines tr");
+      makeBoth(rows[rows.length-1]);
+    };
+  },2300);
+});
+  </script>
 </body>
 </html>
