@@ -3516,5 +3516,393 @@ if ("serviceWorker" in navigator) {
   document.getElementById("journalBtn").onclick = openJournal;
 })();
 </script>
-          </body>
+  
+       <style>
+#newJournalBox{background:#fff;border:1px solid #ddd;border-radius:12px;padding:18px;margin-bottom:16px;font-family:Arial,sans-serif}
+#newJournalBox h3{margin:0 0 4px;color:#243444}
+#newJournalBox p{color:#666;margin:0 0 14px;font-size:14px}
+.newJournalWrap{overflow:auto;border:1px solid #ddd;border-radius:10px}
+.newJournalTable{width:100%;border-collapse:collapse;min-width:820px;background:#fff}
+.newJournalTable th{background:#243444;color:#fff;padding:12px;text-align:left;font-size:14px}
+.newJournalTable td{border-bottom:1px solid #eee;padding:8px}
+.newJournalTable input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:14px}
+.newJournalTable .sr{text-align:center;font-weight:bold;width:55px}
+.newJournalTable .amount{text-align:right}
+.newJournalBtn{border:0;border-radius:9px;padding:12px 16px;background:#2ca01c;color:#fff;font-weight:bold;margin:12px 8px 0 0}
+.newJournalBtn.dark{background:#243444}
+.newJournalBtn.grey{background:#666}
+.newJournalBtn.red{background:#c62828}
+.newJournalDelete{border:0;border-radius:8px;padding:9px 11px;background:#c62828;color:#fff;font-weight:bold}
+.newJournalTotals{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.newJournalTotal{flex:1;min-width:160px;background:#f7f7f7;border:1px solid #e2e2e2;border-radius:10px;padding:13px}
+.newJournalTotal small{color:#666}
+.newJournalTotal h3{margin:5px 0 0;font-size:23px}
+#newJournalMsg{min-height:22px;margin-top:10px;font-weight:bold}
+.savedNewJournal{border:1px solid #e2e2e2;border-radius:10px;padding:14px;margin-top:12px;background:#fbfbfc}
+</style>
+
+<script>
+(function(){
+  var today = new Date().toISOString().slice(0,10);
+  var applied = false;
+
+  function money(n){
+    return Math.round(n || 0).toLocaleString("en-US");
+  }
+
+  function getEntries(){
+    try{
+      return JSON.parse(localStorage.getItem("saqlain_journal_entries_v1") || "[]");
+    }catch(e){
+      return [];
+    }
+  }
+
+  function saveEntries(entries){
+    localStorage.setItem("saqlain_journal_entries_v1", JSON.stringify(entries));
+  }
+
+  function findOldJournalCards(){
+    var cards = [];
+    var headings = document.querySelectorAll("h1,h2,h3,h4,div,span,b,strong");
+
+    headings.forEach(function(el){
+      var text = (el.textContent || "").trim();
+
+      if(
+        text === "Create Journal Entry (Double-Entry Dr / Cr)" ||
+        text === "Journal Entry Find Karo" ||
+        text.indexOf("Journal Vouchers - Print, Edit, Delete") === 0
+      ){
+        var card = el;
+
+        for(var i=0;i<6 && card.parentElement;i++){
+          card = card.parentElement;
+
+          if(
+            card.offsetWidth > 300 &&
+            card.textContent.length > 40 &&
+            card.id !== "newJournalBox"
+          ){
+            break;
+          }
+        }
+
+        if(card && cards.indexOf(card) === -1){
+          cards.push(card);
+        }
+      }
+    });
+
+    return cards;
+  }
+
+  function buildNewJournal(){
+    var box = document.createElement("div");
+    box.id = "newJournalBox";
+
+    box.innerHTML =
+      '<h3>📒 Journal Entry</h3>' +
+      '<p>Har line me Date, Account, Description, Debit ya Credit likho.</p>' +
+
+      '<div class="newJournalWrap">' +
+        '<table class="newJournalTable">' +
+          '<thead><tr>' +
+            '<th>Sr No</th>' +
+            '<th>Date</th>' +
+            '<th>Account</th>' +
+            '<th>Description</th>' +
+            '<th>Debit</th>' +
+            '<th>Credit</th>' +
+            '<th>Action</th>' +
+          '</tr></thead>' +
+          '<tbody id="newJournalRows"></tbody>' +
+        '</table>' +
+      '</div>' +
+
+      '<button class="newJournalBtn dark" onclick="addNewJournalLine()">➕ Add Line</button>' +
+      '<button class="newJournalBtn" onclick="saveNewJournalEntry()">💾 Save Journal Entry</button>' +
+      '<button class="newJournalBtn grey" onclick="clearNewJournalLines()">↩️ Clear Lines</button>' +
+
+      '<div class="newJournalTotals">' +
+        '<div class="newJournalTotal"><small>Total Debit</small><h3 id="newTotalDebit">0</h3></div>' +
+        '<div class="newJournalTotal"><small>Total Credit</small><h3 id="newTotalCredit">0</h3></div>' +
+        '<div class="newJournalTotal"><small>Difference</small><h3 id="newDifference">0</h3></div>' +
+      '</div>' +
+
+      '<div id="newJournalMsg"></div>' +
+
+      '<h3 style="margin-top:24px">Saved Journal Entries</h3>' +
+      '<div id="savedNewJournalList"></div>';
+
+    return box;
+  }
+
+  function applyNewJournal(){
+    var oldButton = document.getElementById("journalBtn");
+    if(oldButton) oldButton.remove();
+
+    var oldScreen = document.getElementById("journalScreen");
+    if(oldScreen) oldScreen.remove();
+
+    if(document.getElementById("newJournalBox")){
+      applied = true;
+      return;
+    }
+
+    var cards = findOldJournalCards();
+    if(!cards.length) return;
+
+    var firstCard = cards[0];
+    var parent = firstCard.parentElement;
+    if(!parent) return;
+
+    var box = buildNewJournal();
+    parent.insertBefore(box, firstCard);
+
+    cards.forEach(function(card){
+      card.style.display = "none";
+    });
+
+    addNewJournalLine();
+    addNewJournalLine();
+    renderSavedNewJournals();
+    updateNewJournalTotals();
+
+    applied = true;
+  }
+
+  window.addNewJournalLine = function(data){
+    data = data || {};
+
+    var tbody = document.getElementById("newJournalRows");
+    if(!tbody) return;
+
+    var tr = document.createElement("tr");
+
+    tr.innerHTML =
+      '<td class="sr"></td>' +
+      '<td><input type="date" class="njDate" value="' + (data.date || today) + '"></td>' +
+      '<td><input type="text" class="njAccount" placeholder="Cash / Bank / Sales" value="' + (data.account || "") + '"></td>' +
+      '<td><input type="text" class="njDescription" placeholder="Description likho" value="' + (data.description || "") + '"></td>' +
+      '<td><input type="number" class="njDebit amount" placeholder="0" value="' + (data.debit || "") + '"></td>' +
+      '<td><input type="number" class="njCredit amount" placeholder="0" value="' + (data.credit || "") + '"></td>' +
+      '<td><button class="newJournalDelete" onclick="deleteNewJournalLine(this)">Delete</button></td>';
+
+    tbody.appendChild(tr);
+
+    tr.querySelectorAll("input").forEach(function(input){
+      input.addEventListener("input", updateNewJournalTotals);
+    });
+
+    renumberNewJournalLines();
+    updateNewJournalTotals();
+  };
+
+  window.deleteNewJournalLine = function(btn){
+    var rows = document.querySelectorAll("#newJournalRows tr");
+
+    if(rows.length <= 1){
+      alert("Kam se kam ek line rehni chahiye.");
+      return;
+    }
+
+    btn.closest("tr").remove();
+    renumberNewJournalLines();
+    updateNewJournalTotals();
+  };
+
+  function renumberNewJournalLines(){
+    document.querySelectorAll("#newJournalRows tr").forEach(function(row,index){
+      row.querySelector(".sr").textContent = index + 1;
+    });
+  }
+
+  function readNewJournalLines(){
+    var lines = [];
+
+    document.querySelectorAll("#newJournalRows tr").forEach(function(row){
+      lines.push({
+        date: row.querySelector(".njDate").value || today,
+        account: row.querySelector(".njAccount").value.trim(),
+        description: row.querySelector(".njDescription").value.trim(),
+        debit: parseFloat(row.querySelector(".njDebit").value) || 0,
+        credit: parseFloat(row.querySelector(".njCredit").value) || 0
+      });
+    });
+
+    return lines;
+  }
+
+  window.updateNewJournalTotals = function(){
+    var debitEl = document.getElementById("newTotalDebit");
+    var creditEl = document.getElementById("newTotalCredit");
+    var diffEl = document.getElementById("newDifference");
+    var msg = document.getElementById("newJournalMsg");
+
+    if(!debitEl || !creditEl || !diffEl || !msg) return;
+
+    var debit = 0;
+    var credit = 0;
+
+    readNewJournalLines().forEach(function(line){
+      debit += line.debit;
+      credit += line.credit;
+    });
+
+    debitEl.textContent = money(debit);
+    creditEl.textContent = money(credit);
+    diffEl.textContent = money(Math.abs(debit - credit));
+
+    if(debit === 0 && credit === 0){
+      msg.textContent = "";
+    }else if(debit === credit){
+      msg.style.color = "#2ca01c";
+      msg.textContent = "✅ Debit aur Credit barabar hain. Entry save kar sakte ho.";
+    }else{
+      msg.style.color = "#c62828";
+      msg.textContent = "Debit aur Credit barabar nahi hain. Difference: " + money(Math.abs(debit - credit));
+    }
+  };
+
+  window.clearNewJournalLines = function(){
+    var tbody = document.getElementById("newJournalRows");
+    if(!tbody) return;
+
+    tbody.innerHTML = "";
+    addNewJournalLine();
+    addNewJournalLine();
+
+    var msg = document.getElementById("newJournalMsg");
+    if(msg) msg.textContent = "";
+  };
+
+  window.saveNewJournalEntry = function(){
+    var lines = readNewJournalLines().filter(function(line){
+      return line.account || line.description || line.debit || line.credit;
+    });
+
+    if(lines.length < 2){
+      alert("Journal entry ke liye kam se kam 2 lines chahiye.");
+      return;
+    }
+
+    for(var i=0;i<lines.length;i++){
+      if(!lines[i].account){
+        alert("Line " + (i+1) + " me Account likho.");
+        return;
+      }
+
+      if(lines[i].debit > 0 && lines[i].credit > 0){
+        alert("Line " + (i+1) + " me Debit ya Credit, sirf ek likho.");
+        return;
+      }
+
+      if(lines[i].debit === 0 && lines[i].credit === 0){
+        alert("Line " + (i+1) + " me Debit ya Credit amount likho.");
+        return;
+      }
+    }
+
+    var debit = 0;
+    var credit = 0;
+
+    lines.forEach(function(line){
+      debit += line.debit;
+      credit += line.credit;
+    });
+
+    if(debit !== credit){
+      alert("Debit aur Credit barabar nahi hain. Entry save nahi hogi.");
+      return;
+    }
+
+    var entries = getEntries();
+
+    entries.unshift({
+      id: Date.now(),
+      number: "JE-" + (entries.length + 1),
+      date: lines[0].date,
+      lines: lines,
+      totalDebit: debit,
+      totalCredit: credit
+    });
+
+    saveEntries(entries);
+    renderSavedNewJournals();
+    clearNewJournalLines();
+
+    var msg = document.getElementById("newJournalMsg");
+    msg.style.color = "#2ca01c";
+    msg.textContent = "✅ Journal Entry save ho gayi hai.";
+  };
+
+  window.deleteSavedNewJournal = function(id){
+    if(!confirm("Ye journal entry delete karni hai?")) return;
+
+    saveEntries(getEntries().filter(function(entry){
+      return entry.id !== id;
+    }));
+
+    renderSavedNewJournals();
+  };
+
+  function renderSavedNewJournals(){
+    var box = document.getElementById("savedNewJournalList");
+    if(!box) return;
+
+    var entries = getEntries();
+
+    if(!entries.length){
+      box.innerHTML = "<p style='color:#666'>Abhi koi journal entry save nahi hai.</p>";
+      return;
+    }
+
+    box.innerHTML = entries.map(function(entry){
+      var rows = entry.lines.map(function(line,index){
+        return "<tr>" +
+          "<td>" + (index+1) + "</td>" +
+          "<td>" + line.date + "</td>" +
+          "<td>" + line.account + "</td>" +
+          "<td>" + line.description + "</td>" +
+          "<td>" + (line.debit ? money(line.debit) : "") + "</td>" +
+          "<td>" + (line.credit ? money(line.credit) : "") + "</td>" +
+        "</tr>";
+      }).join("");
+
+      return "<div class='savedNewJournal'>" +
+        "<b>" + entry.number + "</b> &nbsp; " + entry.date +
+        "<div class='newJournalWrap' style='margin-top:10px'>" +
+          "<table class='newJournalTable'>" +
+            "<thead><tr><th>Sr No</th><th>Date</th><th>Account</th><th>Description</th><th>Debit</th><th>Credit</th></tr></thead>" +
+            "<tbody>" + rows + "</tbody>" +
+          "</table>" +
+        "</div>" +
+        "<p><b>Total Debit:</b> " + money(entry.totalDebit) +
+        " &nbsp; <b>Total Credit:</b> " + money(entry.totalCredit) + "</p>" +
+        "<button class='newJournalBtn red' onclick='deleteSavedNewJournal(" + entry.id + ")'>Delete Entry</button>" +
+      "</div>";
+    }).join("");
+  }
+
+  window.addEventListener("load", function(){
+    applyNewJournal();
+
+    var tries = 0;
+    var timer = setInterval(function(){
+      tries++;
+      applyNewJournal();
+
+      if(applied || tries > 30){
+        clearInterval(timer);
+      }
+    }, 500);
+
+    document.addEventListener("click", function(){
+      setTimeout(applyNewJournal, 300);
+      setTimeout(applyNewJournal, 800);
+    });
+  });
+})();
+</script>   </body>
 </html>
