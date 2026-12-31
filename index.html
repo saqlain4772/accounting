@@ -4829,5 +4829,251 @@ document.addEventListener("DOMContentLoaded",function(){
   },1200);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    if(document.getElementById("purchase-panel"))return;
+
+    var contactsSection=document.getElementById("contacts");
+    var oldSelect=document.getElementById("jv-dr");
+    if(!contactsSection||!oldSelect)return;
+
+    var accounts=Array.from(oldSelect.options).map(function(opt){
+      return {code:opt.value,name:opt.text.replace(/^\S+\s+/,"")};
+    });
+
+    function makeList(id,items){
+      if(document.getElementById(id))return;
+      var list=document.createElement("datalist");
+      list.id=id;
+      items.forEach(function(item){
+        var o=document.createElement("option");
+        o.value=item.value;
+        o.label=item.label;
+        list.appendChild(o);
+      });
+      document.body.appendChild(list);
+    }
+
+    makeList("pur-code-list",accounts.map(function(a){
+      return {value:a.code,label:a.name};
+    }));
+    makeList("pur-name-list",accounts.map(function(a){
+      return {value:a.name,label:a.code};
+    }));
+
+    function getContacts(){
+      try{return JSON.parse(localStorage.getItem("qbfull_contacts")||"[]");}
+      catch(e){return [];}
+    }
+
+    function supplierOptions(){
+      var suppliers=getContacts().filter(function(c){
+        return c.role==="Supplier";
+      });
+      if(!suppliers.length){
+        return '<option value="">Pehle upar Supplier banao</option>';
+      }
+      return suppliers.map(function(c){
+        return '<option value="'+c.name+'">'+c.name+'</option>';
+      }).join("");
+    }
+
+    var today=new Date().toISOString().split("T")[0];
+
+    var panel=document.createElement("div");
+    panel.className="panel";
+    panel.id="purchase-panel";
+    panel.innerHTML=
+      '<div class="panel-head"><h3>Purchase - Supplier se Kharidari</h3></div>'+
+      '<div class="form-grid">'+
+      '<div><label>Date</label><input type="date" id="pur-date" value="'+today+'"></div>'+
+      '<div><label>Supplier</label><select id="pur-supplier">'+supplierOptions()+'</select></div>'+
+      '<div><label>Purchase Account Number</label>'+
+      '<input type="text" id="pur-code" list="pur-code-list" placeholder="Number likho"></div>'+
+      '<div><label>Purchase Account Name</label>'+
+      '<input type="text" id="pur-name" list="pur-name-list" placeholder="Naam likho"></div>'+
+      '<div><label>Description</label>'+
+      '<input type="text" id="pur-desc" placeholder="Kya kharida"></div>'+
+      '<div><label>Amount (AED)</label>'+
+      '<input type="number" id="pur-amt" placeholder="0"></div>'+
+      '<div><label>Payment</label>'+
+      '<select id="pur-pay">'+
+      '<option value="1010">Cash Diya - Petty Cash</option>'+
+      '<option value="1020">Bank se Diya - Business Bank</option>'+
+      '<option value="2010">Unpaid - Udhar, Baad me Dena Hai</option>'+
+      '</select></div>'+
+      '<div style="display:flex;align-items:flex-end">'+
+      '<button class="btn-green" style="width:100%" onclick="savePurchase()">Save Purchase</button></div>'+
+      '</div>'+
+      '<p id="pur-msg" style="font-weight:bold"></p>'+
+
+      '<div style="overflow-x:auto"><table><thead><tr>'+
+      '<th>Ref</th><th>Date</th><th>Supplier</th><th>Purchase Account</th>'+
+      '<th>Description</th><th>Payment</th><th class="num">Amount</th><th>Action</th>'+
+      '</tr></thead><tbody id="pur-list"></tbody></table></div>';
+
+    contactsSection.appendChild(panel);
+
+    function findByCode(word){
+      word=word.trim().toLowerCase();
+      return accounts.find(function(a){
+        return a.code.toLowerCase()===word;
+      });
+    }
+
+    function findByName(word){
+      word=word.trim().toLowerCase();
+      return accounts.find(function(a){
+        return a.name.toLowerCase()===word;
+      })||accounts.find(function(a){
+        return a.name.toLowerCase().indexOf(word)!==-1;
+      });
+    }
+
+    var codeInput=document.getElementById("pur-code");
+    var nameInput=document.getElementById("pur-name");
+
+    codeInput.value="1300";
+    nameInput.value="Inventory Asset";
+
+    codeInput.addEventListener("input",function(){
+      var acc=findByCode(codeInput.value);
+      if(acc)nameInput.value=acc.name;
+    });
+
+    codeInput.addEventListener("change",function(){
+      var acc=findByCode(codeInput.value);
+      if(acc){
+        codeInput.value=acc.code;
+        nameInput.value=acc.name;
+      }
+    });
+
+    nameInput.addEventListener("input",function(){
+      var acc=findByName(nameInput.value);
+      if(acc&&acc.name.toLowerCase()===nameInput.value.trim().toLowerCase()){
+        codeInput.value=acc.code;
+      }
+    });
+
+    nameInput.addEventListener("change",function(){
+      var acc=findByName(nameInput.value);
+      if(acc){
+        codeInput.value=acc.code;
+        nameInput.value=acc.name;
+      }
+    });
+
+    function getLedger(){
+      try{return JSON.parse(localStorage.getItem("qbfull_ledger")||"[]");}
+      catch(e){return [];}
+    }
+
+    function accountLabel(code){
+      var acc=accounts.find(function(a){return a.code===code;});
+      return acc?acc.code+" "+acc.name:code;
+    }
+
+    window.renderPurchase=function(){
+      var supplierSelect=document.getElementById("pur-supplier");
+      var oldValue=supplierSelect.value;
+      supplierSelect.innerHTML=supplierOptions();
+      if(oldValue)supplierSelect.value=oldValue;
+
+      var purchases=getLedger().filter(function(l){
+        return l.type==="Purchase";
+      });
+
+      document.getElementById("pur-list").innerHTML=
+        purchases.slice().reverse().map(function(l){
+          return "<tr>"+
+            "<td>"+l.ref+"</td>"+
+            "<td>"+l.date+"</td>"+
+            "<td>"+(l.supplier||"")+"</td>"+
+            "<td>"+accountLabel(l.dr)+"</td>"+
+            "<td>"+(l.memo||"")+"</td>"+
+            "<td>"+accountLabel(l.cr)+"</td>"+
+            "<td class='num'>"+Number(l.amount).toFixed(2)+"</td>"+
+            "<td><button class='btn-red' onclick=\"deletePurchase('"+l.ref+"')\">Delete</button></td>"+
+          "</tr>";
+        }).join("")||
+        '<tr><td colspan="8">Abhi koi Purchase save nahi hai</td></tr>';
+    };
+
+    window.deletePurchase=function(ref){
+      if(!confirm(ref+" delete kar dun?"))return;
+      var ledger=getLedger().filter(function(l){
+        return l.ref!==ref;
+      });
+      localStorage.setItem("qbfull_ledger",JSON.stringify(ledger));
+      renderPurchase();
+      alert("Purchase delete ho gaya");
+    };
+
+    window.savePurchase=function(){
+      var date=document.getElementById("pur-date").value||today;
+      var supplier=document.getElementById("pur-supplier").value;
+      var code=codeInput.value.trim();
+      var desc=document.getElementById("pur-desc").value.trim();
+      var amt=parseFloat(document.getElementById("pur-amt").value)||0;
+      var pay=document.getElementById("pur-pay").value;
+
+      if(!supplier){
+        alert("Pehle upar Supplier banao, phir Purchase karo");
+        return;
+      }
+      if(!findByCode(code)){
+        alert("Purchase Account Number sahi likho ya naam select karo");
+        return;
+      }
+      if(code===pay){
+        alert("Purchase Account aur Payment Account alag hona chahiye");
+        return;
+      }
+      if(amt<=0){
+        alert("Sahi Amount likho");
+        return;
+      }
+
+      var ledger=getLedger();
+      var ref="PUR-"+(ledger.filter(function(l){
+        return l.ref&&l.ref.startsWith("PUR-");
+      }).length+101);
+
+      ledger.push({
+        date:date,
+        ref:ref,
+        type:"Purchase",
+        supplier:supplier,
+        memo:desc||("Purchase from "+supplier),
+        dr:code,
+        cr:pay,
+        amount:amt
+      });
+
+      localStorage.setItem("qbfull_ledger",JSON.stringify(ledger));
+
+      document.getElementById("pur-desc").value="";
+      document.getElementById("pur-amt").value="";
+
+      var msg=document.getElementById("pur-msg");
+      msg.style.color="#166534";
+      msg.innerText="Purchase save ho gaya. Ref: "+ref;
+
+      renderPurchase();
+      alert("Purchase save ho gaya. Ref: "+ref);
+    };
+
+    document.querySelectorAll(".menu li").forEach(function(li){
+      li.addEventListener("click",function(){
+        setTimeout(renderPurchase,300);
+      });
+    });
+
+    renderPurchase();
+  },1400);
+});
+  </script>
 </body>
 </html>
