@@ -8169,5 +8169,108 @@ document.addEventListener("DOMContentLoaded",function(){
   });
 })();
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    var warningBtn=document.getElementById("reset-warning-btn");
+    var resetBtn=document.getElementById("hidden-reset-btn");
+    var box=document.getElementById("reset-warning-box");
+
+    if(!warningBtn||!resetBtn||!box)return;
+    if(window.twoWarningReady)return;
+    window.twoWarningReady=true;
+
+    function showFirstWarning(){
+      box.innerHTML=
+        '<h2 style="margin:0 0 10px 0;color:#f59e0b">⚠ Warning 1 of 2</h2>'+
+        '<p style="font-size:15px;line-height:1.5">'+
+        '<b>Reset All Data</b> dabane se saara data delete ho jayega:<br>'+
+        '• Saari entryan<br>'+
+        '• Customer aur Supplier<br>'+
+        '• Invoice aur Purchase<br>'+
+        '• Bank aur Cash ka hisaab<br><br>'+
+        '<b>Delete hua data wapas nahi aayega.</b>'+
+        '</p>'+
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">'+
+        '<button id="warning1-continue" style="background:#f59e0b;color:#000;'+
+        'border:none;padding:10px 16px;border-radius:6px;font-weight:bold;cursor:pointer">'+
+        'Continue</button>'+
+        '<button id="warning1-cancel" style="background:#243444;color:#fff;'+
+        'border:none;padding:10px 16px;border-radius:6px;font-weight:bold;cursor:pointer">'+
+        'Cancel</button>'+
+        '</div>';
+
+      box.style.display="block";
+      box.style.borderColor="#f59e0b";
+
+      document.getElementById("warning1-cancel").onclick=function(){
+        box.style.display="none";
+        resetBtn.style.display="none";
+        warningBtn.style.display="";
+      };
+
+      document.getElementById("warning1-continue").onclick=function(){
+        showSecondWarning();
+      };
+    }
+
+    function showSecondWarning(){
+      box.innerHTML=
+        '<h2 style="margin:0 0 10px 0;color:#dc2626">⚠ Warning 2 of 2</h2>'+
+        '<p style="font-size:15px;line-height:1.5">'+
+        '<b>Ye aakhri warning hai.</b><br><br>'+
+        'Agar tum ne backup nahi liya to saara hisaab khatam ho jayega '+
+        'aur wapas nahi aayega.<br><br>'+
+        'Pehle <b>11. Company, Excel & Backup</b> se backup download kar lo.'+
+        '</p>'+
+        '<label style="font-weight:bold">'+
+        'Agar phir bhi reset karna hai to neeche RESET likho</label>'+
+        '<input type="text" id="reset-confirm-text" placeholder="RESET" '+
+        'style="width:100%;padding:10px;margin:8px 0;border:1.5px solid #cbd5e1;'+
+        'border-radius:6px;box-sizing:border-box">'+
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">'+
+        '<button id="warning2-show" style="background:#dc2626;color:#fff;'+
+        'border:none;padding:10px 16px;border-radius:6px;font-weight:bold;cursor:pointer">'+
+        'Show Reset All Data</button>'+
+        '<button id="warning2-cancel" style="background:#243444;color:#fff;'+
+        'border:none;padding:10px 16px;border-radius:6px;font-weight:bold;cursor:pointer">'+
+        'Cancel</button>'+
+        '</div>'+
+        '<p id="reset-warning-msg" style="font-weight:bold;color:#dc2626"></p>';
+
+      box.style.display="block";
+      box.style.borderColor="#dc2626";
+
+      document.getElementById("warning2-cancel").onclick=function(){
+        box.style.display="none";
+        resetBtn.style.display="none";
+        warningBtn.style.display="";
+      };
+
+      document.getElementById("warning2-show").onclick=function(){
+        var text=document.getElementById("reset-confirm-text").value.trim();
+        var msg=document.getElementById("reset-warning-msg");
+
+        if(text!=="RESET"){
+          msg.innerText="Pehle upar wale khane me RESET likho.";
+          return;
+        }
+
+        box.style.display="none";
+        warningBtn.style.display="none";
+        resetBtn.style.display="";
+
+        alert("Warning: Reset All Data button ab nazar aa raha hai. "+
+          "Usay dabane se saara data delete ho jayega.");
+      };
+    }
+
+    warningBtn.onclick=function(){
+      resetBtn.style.display="none";
+      showFirstWarning();
+    };
+  },12500);
+});
+  </script>
 </body>
 </html>
