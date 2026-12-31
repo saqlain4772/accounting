@@ -5328,5 +5328,106 @@ document.addEventListener("DOMContentLoaded",function(){
   },1600);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    function getCOA(){
+      try{return JSON.parse(localStorage.getItem("qbfull_coa")||"[]");}
+      catch(e){return [];}
+    }
+
+    function accountCategory(code){
+      code=String(code||"").trim();
+
+      var tradingCodes=["1300","4010","5010"];
+      if(tradingCodes.indexOf(code)!==-1)return "TD";
+
+      var acc=getCOA().find(function(a){
+        return String(a.code)===code;
+      });
+
+      if(!acc)return "BL";
+
+      var name=String(acc.name||"").toLowerCase();
+
+      if(
+        name.indexOf("sales")!==-1||
+        name.indexOf("purchase")!==-1||
+        name.indexOf("cost of goods")!==-1||
+        name.indexOf("inventory")!==-1||
+        name.indexOf("stock")!==-1
+      ){
+        return "TD";
+      }
+
+      if(acc.type==="Income"||acc.type==="Expense"){
+        return "PL";
+      }
+
+      return "BL";
+    }
+
+    function badge(cat){
+      var color=cat==="TD"?"#0077c5":(cat==="PL"?"#f59e0b":"#2ca01c");
+      return '<span style="background:'+color+';color:#fff;'+
+        'padding:3px 9px;border-radius:10px;font-size:11px;font-weight:bold">'+
+        cat+'</span>';
+    }
+
+    function applyTrialCategory(){
+      var tbody=document.getElementById("tb-report");
+      if(!tbody)return;
+
+      var table=tbody.closest("table");
+      if(!table)return;
+
+      var headRow=table.querySelector("thead tr");
+      if(headRow&&!headRow.querySelector(".tb-cat-head")){
+        var th=document.createElement("th");
+        th.className="tb-cat-head";
+        th.innerText="Type";
+        headRow.insertBefore(th,headRow.children[2]);
+      }
+
+      Array.from(tbody.children).forEach(function(row){
+        if(row.querySelector(".tb-cat-cell"))return;
+
+        var cells=row.children;
+        if(cells.length<2)return;
+
+        var code=cells[0].innerText.trim();
+        var account=cells[1].innerText.trim();
+
+        var td=document.createElement("td");
+        td.className="tb-cat-cell";
+
+        if(account.toUpperCase()==="TOTAL"||code===""){
+          td.innerHTML="";
+        }else{
+          td.innerHTML=badge(accountCategory(code));
+        }
+
+        row.insertBefore(td,row.children[2]);
+      });
+    }
+
+    applyTrialCategory();
+
+    var tbody=document.getElementById("tb-report");
+    if(tbody){
+      new MutationObserver(function(){
+        setTimeout(applyTrialCategory,100);
+      }).observe(tbody,{childList:true});
+    }
+
+    document.querySelectorAll(".menu li").forEach(function(li){
+      li.addEventListener("click",function(){
+        setTimeout(applyTrialCategory,400);
+        setTimeout(applyTrialCategory,900);
+      });
+    });
+  },1800);
+});
+  </script>
 </body>
 </html>
