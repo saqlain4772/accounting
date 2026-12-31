@@ -3904,5 +3904,69 @@ if ("serviceWorker" in navigator) {
     });
   });
 })();
-</script>   </body>
+</script>
+  <script>
+(function(){
+  function hideOldJournal(){
+    var newBox = document.getElementById("newJournalBox");
+    if(!newBox) return;
+
+    var parent = newBox.parentElement;
+    if(!parent) return;
+
+    Array.from(parent.children).forEach(function(child){
+      if(child !== newBox){
+        var text = child.textContent || "";
+
+        if(
+          text.indexOf("Create Journal Entry") !== -1 ||
+          text.indexOf("Journal Entry Find Karo") !== -1 ||
+          text.indexOf("Journal Vouchers") !== -1 ||
+          text.indexOf("Debit Account") !== -1 ||
+          text.indexOf("Credit Account") !== -1
+        ){
+          child.style.setProperty("display", "none", "important");
+        }
+      }
+    });
+
+    document.querySelectorAll("h1,h2,h3,h4,div,span").forEach(function(el){
+      var text = (el.textContent || "").trim();
+
+      if(
+        text.indexOf("Create Journal Entry (Double-Entry") === 0 ||
+        text === "Journal Entry Find Karo" ||
+        text.indexOf("Journal Vouchers - Print, Edit, Delete") === 0
+      ){
+        var card = el;
+
+        for(var i=0;i<8 && card.parentElement;i++){
+          if(card.parentElement === parent) break;
+          card = card.parentElement;
+        }
+
+        if(card !== newBox){
+          card.style.setProperty("display", "none", "important");
+        }
+      }
+    });
+
+    var rows = document.querySelectorAll("#newJournalRows tr");
+    if(rows.length === 1 && window.addNewJournalLine){
+      addNewJournalLine();
+    }
+  }
+
+  window.addEventListener("load", function(){
+    hideOldJournal();
+    setInterval(hideOldJournal, 700);
+
+    document.addEventListener("click", function(){
+      setTimeout(hideOldJournal, 300);
+      setTimeout(hideOldJournal, 900);
+    });
+  });
+})();
+</script>
+</body>
 </html>
