@@ -7165,6 +7165,228 @@ document.addEventListener("DOMContentLoaded",function(){
     };
   },5400);
 });
-     </script>      
+     </script>  
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    if(document.getElementById("creditdebitnotes"))return;
+
+    var menu=document.querySelector(".menu");
+    var main=document.querySelector(".main");
+    if(!menu||!main)return;
+
+    function getData(key,fallback){
+      try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback));}
+      catch(e){return fallback;}
+    }
+    function money(n){
+      return Number(n||0).toLocaleString("en-US",{
+        minimumFractionDigits:2,maximumFractionDigits:2
+      });
+    }
+
+    var contacts=getData("qbfull_contacts",[]);
+    var list=document.createElement("datalist");
+    list.id="note-party-list";
+    contacts.forEach(function(c){
+      var o=document.createElement("option");
+      o.value=c.name;
+      list.appendChild(o);
+    });
+    document.body.appendChild(list);
+
+    var today=new Date().toISOString().split("T")[0];
+
+    var li=document.createElement("li");
+    li.setAttribute("data-tab","creditdebitnotes");
+    li.innerText="21. Credit & Debit Notes";
+    menu.appendChild(li);
+
+    var section=document.createElement("div");
+    section.id="creditdebitnotes";
+    section.className="section";
+    section.innerHTML=
+      '<div class="panel">'+
+      '<div class="panel-head"><h3>Credit Note / Debit Note</h3></div>'+
+      '<div class="note"><b>Credit Note:</b> Customer ko do jab maal wapas aaye ya price kam ho. Sales kam ho jayegi.<br>'+
+      '<b>Debit Note:</b> Supplier ko do jab kharida hua maal wapas bhejo. Purchase kam ho jayegi.</div><br>'+
+      '<div class="form-grid">'+
+      '<div><label>Note Type</label>'+
+      '<select id="note-type" onchange="calcNote()">'+
+      '<option value="Credit Note">Credit Note - Customer</option>'+
+      '<option value="Debit Note">Debit Note - Supplier</option>'+
+      '</select></div>'+
+      '<div><label>Customer / Supplier Name</label>'+
+      '<input type="text" id="note-party" list="note-party-list" placeholder="Naam likho"></div>'+
+      '<div><label>Date</label>'+
+      '<input type="date" id="note-date" value="'+today+'"></div>'+
+      '<div><label>Amount (VAT ke baghair)</label>'+
+      '<input type="number" id="note-amount" placeholder="0" oninput="calcNote()"></div>'+
+      '<div><label>VAT</label>'+
+      '<select id="note-vat" onchange="calcNote()">'+
+      '<option value="0.05">5% VAT</option>'+
+      '<option value="0">0% VAT</option>'+
+      '</select></div>'+
+      '<div><label>Reason</label>'+
+      '<input type="text" id="note-reason" placeholder="Misal: Maal wapas aaya"></div>'+
+      '</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:18px;margin:14px 0;font-size:15px">'+
+      '<div><b>Amount:</b> AED <span id="note-net">0.00</span></div>'+
+      '<div><b>VAT:</b> AED <span id="note-vat-amt">0.00</span></div>'+
+      '<div><b>Total:</b> AED <span id="note-total">0.00</span></div>'+
+      '</div>'+
+      '<button class="btn-green" onclick="saveNote()">Save Note</button>'+
+      '<p id="note-msg" style="font-weight:bold"></p>'+
+      '</div>'+
+
+      '<div class="panel">'+
+      '<div class="panel-head"><h3>Saved Notes</h3></div>'+
+      '<div style="overflow-x:auto"><table><thead><tr>'+
+      '<th>Note No</th><th>Date</th><th>Type</th><th>Party</th>'+
+      '<th>Reason</th><th class="num">Amount</th>'+
+      '<th class="num">VAT</th><th class="num">Total</th><th>Action</th>'+
+      '</tr></thead><tbody id="note-list"></tbody></table></div>'+
+      '</div>';
+
+    main.appendChild(section);
+
+    li.addEventListener("click",function(){
+      document.querySelectorAll(".menu li").forEach(function(x){
+        x.classList.remove("active");
+      });
+      document.querySelectorAll(".section").forEach(function(s){
+        s.classList.remove("active");
+      });
+      li.classList.add("active");
+      section.classList.add("active");
+      renderNotes();
+      calcNote();
+    });
+
+    window.calcNote=function(){
+      var amount=parseFloat(document.getElementById("note-amount").value)||0;
+      var vatRate=parseFloat(document.getElementById("note-vat").value)||0;
+      var vat=amount*vatRate;
+      document.getElementById("note-net").innerText=money(amount);
+      document.getElementById("note-vat-amt").innerText=money(vat);
+      document.getElementById("note-total").innerText=money(amount+vat);
+    };
+
+    window.renderNotes=function(){
+      var notes=getData("qbfull_notes",[]);
+      document.getElementById("note-list").innerHTML=
+        notes.map(function(n,i){
+          return "<tr><td>"+n.noteNo+"</td><td>"+n.date+"</td><td>"+
+            n.type+"</td><td>"+n.party+"</td><td>"+(n.reason||"-")+
+            "</td><td class='num'>"+money(n.amount)+
+            "</td><td class='num'>"+money(n.vat)+
+            "</td><td class='num'>"+money(n.total)+"</td>"+
+            "<td><button class='btn-dark' onclick='printNote("+i+")'>Print</button></td></tr>";
+        }).join("")||
+        '<tr><td colspan="9">Abhi koi Credit Note ya Debit Note nahi bana</td></tr>';
+    };
+
+    window.saveNote=function(){
+      var type=document.getElementById("note-type").value;
+      var party=document.getElementById("note-party").value.trim();
+      var date=document.getElementById("note-date").value||today;
+      var amount=parseFloat(document.getElementById("note-amount").value)||0;
+      var vatRate=parseFloat(document.getElementById("note-vat").value)||0;
+      var reason=document.getElementById("note-reason").value.trim();
+      var vat=amount*vatRate;
+      var total=amount+vat;
+
+      if(!party){
+        alert("Customer / Supplier ka naam likho");
+        return;
+      }
+      if(amount<=0){
+        alert("Amount likho");
+        return;
+      }
+
+      var notes=getData("qbfull_notes",[]);
+      var ledger=getData("qbfull_ledger",[]);
+      var prefix=type==="Credit Note"?"CN-":"DN-";
+      var noteNo=prefix+(notes.length+1001);
+
+      notes.push({
+        noteNo:noteNo,date:date,type:type,party:party,reason:reason,
+        amount:amount,vat:vat,total:total
+      });
+
+      if(type==="Credit Note"){
+        ledger.push({
+          date:date,ref:noteNo,type:"Credit Note",
+          memo:"Credit Note - "+party+(reason?" - "+reason:""),
+          dr:"4010",cr:"1100",amount:amount
+        });
+        if(vat>0){
+          ledger.push({
+            date:date,ref:noteNo,type:"VAT",
+            memo:"Output VAT kam hua - "+noteNo,
+            dr:"2200",cr:"1100",amount:vat
+          });
+        }
+      }else{
+        ledger.push({
+          date:date,ref:noteNo,type:"Debit Note",
+          memo:"Debit Note - "+party+(reason?" - "+reason:""),
+          dr:"2100",cr:"5010",amount:amount
+        });
+        if(vat>0){
+          ledger.push({
+            date:date,ref:noteNo,type:"VAT",
+            memo:"Input VAT kam hua - "+noteNo,
+            dr:"2100",cr:"1200",amount:vat
+          });
+        }
+      }
+
+      localStorage.setItem("qbfull_notes",JSON.stringify(notes));
+      localStorage.setItem("qbfull_ledger",JSON.stringify(ledger));
+
+      var msg=document.getElementById("note-msg");
+      msg.style.color="#166534";
+      msg.innerText=type+" save ho gaya. Number: "+noteNo;
+
+      document.getElementById("note-party").value="";
+      document.getElementById("note-amount").value="";
+      document.getElementById("note-reason").value="";
+      calcNote();
+      renderNotes();
+      alert(type+" save ho gaya. Number: "+noteNo);
+    };
+
+    window.printNote=function(i){
+      var notes=getData("qbfull_notes",[]);
+      var n=notes[i];
+      if(!n)return;
+      var company=getData("qbfull_comp",{name:"MY COMPANY LLC",trn:"",addr:""});
+
+      document.getElementById("print-area").innerHTML=
+        '<div class="print-box">'+
+        '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;border-bottom:3px solid #2ca01c;padding-bottom:12px">'+
+        '<div><h2 style="margin:0">'+company.name+'</h2>'+
+        '<div>'+(company.addr||"")+'</div>'+
+        '<div>TRN: '+(company.trn||"")+'</div></div>'+
+        '<div style="text-align:right"><h2 style="margin:0;color:#2ca01c">'+
+        n.type.toUpperCase()+'</h2><div><b>'+n.noteNo+'</b></div>'+
+        '<div>'+n.date+'</div></div></div>'+
+        '<p><b>Party:</b> '+n.party+'<br><b>Reason:</b> '+(n.reason||"-")+'</p>'+
+        '<table><tbody>'+
+        '<tr><td>Amount</td><td class="num">AED '+money(n.amount)+'</td></tr>'+
+        '<tr><td>VAT</td><td class="num">AED '+money(n.vat)+'</td></tr>'+
+        '<tr><td><b>Total</b></td><td class="num"><b>AED '+money(n.total)+
+        '</b></td></tr></tbody></table></div>';
+
+      window.print();
+    };
+
+    renderNotes();
+    calcNote();
+  },5800);
+});
+  </script>
 </body>
 </html>
