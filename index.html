@@ -2650,5 +2650,39 @@ if ("serviceWorker" in navigator) {
   });
 })();
 </script>
+  <script>
+(function(){
+  function removeOdoo(){
+    var ids = [
+      "odooDashBtn",
+      "odooDash",
+      "odooFixBtn",
+      "odooFixPage"
+    ];
+
+    ids.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.remove();
+    });
+
+    document.querySelectorAll("button").forEach(function(btn){
+      var text = (btn.textContent || "").toLowerCase();
+      if(text.indexOf("odoo") !== -1){
+        btn.remove();
+      }
+    });
+  }
+
+  removeOdoo();
+  window.addEventListener("load", removeOdoo);
+  setTimeout(removeOdoo, 500);
+  setTimeout(removeOdoo, 1500);
+
+  new MutationObserver(removeOdoo).observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
 </body>
 </html>
