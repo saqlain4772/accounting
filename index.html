@@ -3102,78 +3102,6 @@ if ("serviceWorker" in navigator) {
     if(logoutBtn) logoutBtn.style.display = "block";
     if(app) app.style.display = "block";
   }
-
-  async function sendOtp(){
-    if(sending) return;
-    sending = true;
-
-    var otpMsg = document.getElementById("otpMsg");
-    var otpText = document.getElementById("otpText");
-
-    currentOtp = String(Math.floor(100000 + Math.random() * 900000));
-    otpExpiry = Date.now() + 5 * 60 * 1000;
-    otpAttempts = 0;
-
-    otpText.textContent = "OTP is Gmail par bheja ja raha hai: " + pendingUser;
-    otpMsg.style.color = "#555";
-    otpMsg.textContent = "OTP bheja ja raha hai...";
-
-    try{
-      var response = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({
-          service_id: SERVICE_ID,
-          template_id: TEMPLATE_ID,
-          user_id: PUBLIC_KEY,
-          template_params: {
-            email: pendingUser,
-            name: pendingName || "User",
-            passcode: currentOtp,
-            time: new Date(otpExpiry).toLocaleTimeString()
-          }
-        })
-      });
-
-      if(!response.ok){
-        throw new Error(await response.text());
-      }
-
-      otpText.textContent = "6 number ka OTP is Gmail par bhej diya gaya hai: " + pendingUser;
-      otpMsg.style.color = "#2ca01c";
-      otpMsg.textContent = "OTP bhej diya gaya hai. Gmail check karo, Spam bhi dekh lena.";
-
-    }catch(error){
-      otpMsg.style.color = "#c62828";
-      otpMsg.textContent = "OTP nahi gaya. Public Key check karo.";
-    }
-
-    sending = false;
-  }
-
-  async function startOtp(email,name){
-    pendingUser = email;
-    pendingName = name || "";
-
-    document.getElementById("otpScreen").style.display = "flex";
-    document.getElementById("otpInput").value = "";
-
-    await sendOtp();
-  }
-
-  function setupOtpButtons(){
-    var verifyBtn = document.getElementById("otpVerifyBtn");
-    var resendBtn = document.getElementById("otpResendBtn");
-    var otpInput = document.getElementById("otpInput");
-    var otpMsg = document.getElementById("otpMsg");
-
-    verifyBtn.onclick = function(){
-      if(Date.now() > otpExpiry){
-        otpMsg.style.color = "#c62828";
-        otpMsg.textContent = "OTP ka time khatam ho gaya hai. OTP dobara bhejo.";
-        return;
-      }
-
       if(otpInput.value.trim() === currentOtp){
         showApp(pendingUser);
         return;
@@ -3269,50 +3197,6 @@ if ("serviceWorker" in navigator) {
       }
 
       if(!found){
-        if(msg) msg.textContent = "Account nahi mila. Pehle Create Account karo.";
-        return;
-      }
-
-      if(!found.passHash){
-        if(msg) msg.textContent = "Purana account OTP wala nahi hai. Gmail se naya account banao.";
-        return;
-      }
-
-      var enteredHash = await hashPassword(pass, found.salt || "");
-
-      if(enteredHash !== found.passHash){
-        passInput.value = "";
-        if(msg) msg.textContent = "Password ghalat hai.";
-        return;
-      }
-
-      passInput.value = "";
-
-      if(msg){
-        msg.style.color = "#2ca01c";
-        msg.textContent = "Password sahi hai. Gmail par OTP bheja ja raha hai...";
-      }
-
-      await startOtp(email, found.name);
-    };
-  }
-
-  window.addEventListener("load", function(){
-    setupOtpButtons();
-
-    setTimeout(setupLogin, 2600);
-    setTimeout(setupLogin, 4000);
-
-    if(
-      localStorage.getItem("saqlain_logged_in_user") &&
-      sessionStorage.getItem("saqlain_otp_verified") !== "1"
-    ){
-      localStorage.removeItem("saqlain_logged_in_user");
-      setTimeout(function(){ location.reload(); }, 500);
-    }
-  });
-})();
-</script>
-  var PUBLIC_KEY = "b7yVqvvqoCCI1z2Xg";
+        if(msg) msg.textContent = 
 </body>
 </html>
