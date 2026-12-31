@@ -2993,5 +2993,28 @@ if ("serviceWorker" in navigator) {
   }
 })();
 </script>
+  <script>
+(function(){
+  function removeTimeLock(){
+    localStorage.setItem(
+      "saqlain_session_expiry_v1",
+      String(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    );
+
+    window.dispatchEvent(new Event("scroll"));
+    window.dispatchEvent(new Event("click"));
+  }
+
+  removeTimeLock();
+  window.addEventListener("load", removeTimeLock);
+
+  setInterval(removeTimeLock, 30000);
+
+  document.addEventListener("visibilitychange", function(){
+    setTimeout(removeTimeLock, 100);
+    setTimeout(removeTimeLock, 1000);
+  });
+})();
+</script>
 </body>
 </html>
