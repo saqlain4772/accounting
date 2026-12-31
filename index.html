@@ -2084,5 +2084,275 @@ if ("serviceWorker" in navigator) {
   });
 })();
 </script>
+  <style>
+#settingsBtn{position:fixed;top:62px;right:12px;z-index:99996;border:0;border-radius:10px;padding:10px 14px;background:#243444;color:#fff;font-weight:bold;box-shadow:0 5px 18px rgba(0,0,0,.25)}
+#settingsPage{position:fixed;inset:0;z-index:99994;background:#f4f5f8;display:none;overflow:auto;font-family:Arial,sans-serif}
+#settingsTop{background:#243444;color:#fff;display:flex;align-items:center;padding:14px 16px;position:sticky;top:0;z-index:2}
+#settingsTop b{font-size:19px}
+#settingsClose{margin-left:auto;border:0;border-radius:8px;padding:8px 13px;background:#714b67;color:#fff;font-weight:bold}
+#settingsWrap{max-width:900px;margin:18px auto;padding:0 14px 40px}
+.setCard{background:#fff;border:1px solid #e2e2e2;border-radius:14px;padding:18px;margin-bottom:16px}
+.setCard h3{margin:0 0 16px;color:#243444}
+.setGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.setGrid label{font-size:14px;font-weight:bold;color:#444}
+.setGrid input,.setGrid select,.setGrid textarea{width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border:1px solid #ccc;border-radius:9px;font-size:15px;background:#fff}
+.setBtn{border:0;border-radius:9px;padding:12px 16px;background:#2ca01c;color:#fff;font-weight:bold;margin:6px 6px 0 0}
+.setBtn.dark{background:#243444}
+.setBtn.purple{background:#714b67}
+.setBtn.red{background:#c62828}
+.setBtn.grey{background:#666}
+.setUser{border:1px solid #e5e5e5;border-radius:10px;padding:13px;margin-bottom:10px;background:#fbfbfc}
+.setMsg{color:#2ca01c;font-weight:bold;margin-top:12px;min-height:20px}
+</style>
+
+<button id="settingsBtn">⚙️ Settings</button>
+
+<div id="settingsPage">
+  <div id="settingsTop">
+    <b>⚙️ All Settings Management</b>
+    <button id="settingsClose">✕ Close</button>
+  </div>
+
+  <div id="settingsWrap">
+
+    <div class="setCard">
+      <h3>🏢 Company Settings</h3>
+      <div class="setGrid">
+        <label>Company Name<input id="setCompany" placeholder="Saqlain Accounting Pro"></label>
+        <label>Phone<input id="setPhone" placeholder="Mobile number"></label>
+        <label>Email<input id="setEmail" placeholder="Email address"></label>
+        <label>Tax / TRN Number<input id="setTaxNo" placeholder="Tax number"></label>
+        <label>Address<textarea id="setAddress" rows="3" placeholder="Company address"></textarea></label>
+      </div>
+    </div>
+
+    <div class="setCard">
+      <h3>🧾 Invoice Settings</h3>
+      <div class="setGrid">
+        <label>Currency
+          <select id="setCurrency">
+            <option>AED</option><option>PKR</option><option>USD</option>
+            <option>SAR</option><option>INR</option><option>EUR</option><option>GBP</option>
+          </select>
+        </label>
+        <label>Invoice Prefix<input id="setPrefix" placeholder="INV-"></label>
+        <label>Tax / VAT %<input id="setTax" type="number" placeholder="5"></label>
+        <label>Payment Due Days<input id="setDueDays" type="number" placeholder="30"></label>
+        <label>Invoice Note<textarea id="setInvoiceNote" rows="3" placeholder="Thank you for your business"></textarea></label>
+      </div>
+    </div>
+
+    <div class="setCard">
+      <h3>📊 Dashboard & Theme Settings</h3>
+      <div class="setGrid">
+        <label>Dashboard Default
+          <select id="setDashDays">
+            <option value="30">Last 30 Days</option>
+            <option value="90">Last 90 Days</option>
+            <option value="365">Last 365 Days</option>
+            <option value="99999">All Time</option>
+          </select>
+        </label>
+        <label>Theme Color<input id="setTheme" type="color" value="#2ca01c"></label>
+        <label>App Name<input id="setAppName" placeholder="Saqlain Accounting"></label>
+      </div>
+      <button class="setBtn" id="saveSettingsBtn">💾 Save All Settings</button>
+      <div class="setMsg" id="settingsMsg"></div>
+    </div>
+
+    <div class="setCard">
+      <h3>👤 User Management</h3>
+      <div id="settingsUsers"></div>
+    </div>
+
+    <div class="setCard">
+      <h3>💾 Backup & Restore</h3>
+      <button class="setBtn dark" id="exportBackupBtn">⬇️ Download Backup</button>
+      <button class="setBtn purple" id="importBackupBtn">⬆️ Import Backup</button>
+      <input type="file" id="backupFile" accept=".json" style="display:none">
+      <p style="color:#666">Backup file sambhal kar rakho. Mobile badlo to yehi file import karke data wapis aa jayega.</p>
+    </div>
+
+    <div class="setCard">
+      <h3>🔐 Account & App</h3>
+      <button class="setBtn grey" id="settingsLogoutBtn">Logout</button>
+      <button class="setBtn red" id="clearDataBtn">🗑️ Clear All App Data</button>
+      <p style="color:#c62828">Data clear karne se pehle backup zaroor download kar lena. Clear ke baad data wapis nahi aayega.</p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  var page=document.getElementById("settingsPage");
+  var msg=document.getElementById("settingsMsg");
+  var fields={
+    company:"setCompany",phone:"setPhone",email:"setEmail",taxNo:"setTaxNo",
+    address:"setAddress",currency:"setCurrency",prefix:"setPrefix",tax:"setTax",
+    dueDays:"setDueDays",invoiceNote:"setInvoiceNote",dashDays:"setDashDays",
+    theme:"setTheme",appName:"setAppName"
+  };
+
+  function getSettings(){
+    try{return JSON.parse(localStorage.getItem("saqlain_settings_v1")||"{}");}
+    catch(e){return {};}
+  }
+
+  function applySettings(){
+    var s=getSettings();
+    for(var key in fields){
+      var el=document.getElementById(fields[key]);
+      if(el && s[key]!==undefined) el.value=s[key];
+    }
+    if(s.theme){
+      ["settingsBtn","odooDashBtn","dashToggleBtn"].forEach(function(id){
+        var b=document.getElementById(id);
+        if(b) b.style.background=s.theme;
+      });
+      var meta=document.querySelector('meta[name="theme-color"]');
+      if(meta) meta.setAttribute("content",s.theme);
+    }
+    if(s.appName) document.title=s.appName;
+    var dashDays=document.getElementById("odooDays");
+    if(dashDays && s.dashDays) dashDays.value=s.dashDays;
+  }
+
+  function getUsers(){
+    try{return JSON.parse(localStorage.getItem("saqlain_users_v1")||"[]");}
+    catch(e){return [];}
+  }
+
+  function saveUsers(users){
+    localStorage.setItem("saqlain_users_v1",JSON.stringify(users));
+  }
+
+  function renderUsers(){
+    var box=document.getElementById("settingsUsers");
+    var users=getUsers();
+    box.innerHTML="";
+
+    if(!users.length){
+      box.innerHTML="<p>Abhi koi account nahi bana.</p>";
+      return;
+    }
+
+    users.forEach(function(u,index){
+      var div=document.createElement("div");
+      div.className="setUser";
+      div.innerHTML="<b>"+u.name+"</b><br><span style='color:#666'>"+u.user+"</span><br>";
+
+      var reset=document.createElement("button");
+      reset.className="setBtn dark";
+      reset.textContent="Password Reset";
+      reset.onclick=function(){
+        var p=prompt("Is account ke liye naya password likho:");
+        if(!p) return;
+        if(p.length<4){alert("Password kam se kam 4 harf ka rakho.");return;}
+        users[index].pass=p;
+        saveUsers(users);
+        alert("Password reset ho gaya.");
+      };
+
+      var del=document.createElement("button");
+      del.className="setBtn red";
+      del.textContent="Delete Account";
+      del.onclick=function(){
+        if(!confirm("Ye account delete karna hai?\n\n"+u.name+"\n"+u.user)) return;
+        users.splice(index,1);
+        saveUsers(users);
+        renderUsers();
+        alert("Account delete ho gaya.");
+      };
+
+      div.appendChild(reset);
+      div.appendChild(del);
+      box.appendChild(div);
+    });
+  }
+
+  document.getElementById("settingsBtn").onclick=function(){
+    page.style.display="block";
+    applySettings();
+    renderUsers();
+  };
+
+  document.getElementById("settingsClose").onclick=function(){
+    page.style.display="none";
+  };
+
+  document.getElementById("saveSettingsBtn").onclick=function(){
+    var s={};
+    for(var key in fields){
+      s[key]=document.getElementById(fields[key]).value;
+    }
+    localStorage.setItem("saqlain_settings_v1",JSON.stringify(s));
+    applySettings();
+    msg.textContent="✅ All settings save ho gayi hain.";
+  };
+
+  document.getElementById("exportBackupBtn").onclick=function(){
+    var data={};
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      data[k]=localStorage.getItem(k);
+    }
+    var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="saqlain-accounting-backup.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  var fileInput=document.getElementById("backupFile");
+  document.getElementById("importBackupBtn").onclick=function(){
+    fileInput.click();
+  };
+
+  fileInput.onchange=function(){
+    var file=fileInput.files[0];
+    if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var data=JSON.parse(reader.result);
+        if(!confirm("Backup import karne se purana data badal jayega. Pakka import karna hai?")) return;
+        for(var k in data){
+          localStorage.setItem(k,data[k]);
+        }
+        alert("Backup import ho gaya. App dobara khulay gi.");
+        location.reload();
+      }catch(e){
+        alert("Ye sahi backup file nahi hai.");
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  document.getElementById("settingsLogoutBtn").onclick=function(){
+    if(confirm("Logout karna hai?")){
+      localStorage.removeItem("saqlain_logged_in_user");
+      location.reload();
+    }
+  };
+
+  document.getElementById("clearDataBtn").onclick=function(){
+    if(!confirm("Pakka saara app data clear karna hai?\n\nPehle backup download kar lo.")) return;
+    var word=prompt("Pakka karne ke liye DELETE likho:");
+    if(word!=="DELETE"){
+      alert("Data clear nahi hua.");
+      return;
+    }
+    localStorage.clear();
+    alert("Saara data clear ho gaya.");
+    location.reload();
+  };
+
+  window.addEventListener("load",function(){
+    setTimeout(applySettings,700);
+  });
+})();
+</script>
 </body>
 </html>
