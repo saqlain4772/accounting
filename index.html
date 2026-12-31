@@ -5580,5 +5580,246 @@ document.addEventListener("DOMContentLoaded",function(){
   },2000);
 });
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    function getData(key,fallback){
+      try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback));}
+      catch(e){return fallback;}
+    }
+
+    function money(n){
+      return Number(n||0).toLocaleString("en-US",{
+        minimumFractionDigits:2,maximumFractionDigits:2
+      });
+    }
+
+    function dateBar(idPrefix){
+      return '<div class="panel" id="'+idPrefix+'-date-panel">'+
+        '<div class="panel-head"><h3>Date se Report Find Karo</h3></div>'+
+        '<div class="form-grid">'+
+        '<div><label>From Date</label>'+
+        '<input type="date" id="'+idPrefix+'-from" value="2026-01-01"></div>'+
+        '<div><label>To Date</label>'+
+        '<input type="date" id="'+idPrefix+'-to" value="2026-12-31"></div>'+
+        '<div style="display:flex;align-items:flex-end">'+
+        '<button class="btn-green" style="width:100%" onclick="applyDateReports()">Find Karo</button></div>'+
+        '<div style="display:flex;align-items:flex-end">'+
+        '<button class="btn-dark" style="width:100%" onclick="clearDateReports()">Saari Date</button></div>'+
+        '</div>'+
+        '<p id="'+idPrefix+'-date-msg" style="font-weight:bold;color:#166534"></p>'+
+        '</div>';
+    }
+
+    var reports=document.getElementById("reports");
+    if(reports&&!document.getElementById("rep-date-panel")){
+      reports.insertAdjacentHTML("afterbegin",dateBar("rep"));
+    }
+
+    var assetsSection=document.getElementById("assetsliabilities");
+    if(assetsSection&&!document.getElementById("al-date-panel")){
+      assetsSection.insertAdjacentHTML("afterbegin",dateBar("al"));
+    }
+
+    function getRange(){
+      var fromEl=document.getElementById("rep-from")||document.getElementById("al-from");
+      var toEl=document.getElementById("rep-to")||document.getElementById("al-to");
+      return {
+        from:fromEl?fromEl.value:"2026-01-01",
+        to:toEl?toEl.value:"2026-12-31"
+      };
+    }
+
+    function syncRange(range){
+      ["rep","al"].forEach(function(prefix){
+        var f=document.getElementById(prefix+"-from");
+        var t=document.getElementById(prefix+"-to");
+        var m=document.getElementById(prefix+"-date-msg");
+        if(f)f.value=range.from;
+        if(t)t.value=range.to;
+        if(m)m.innerText="Report: "+range.from+" se "+range.to+" tak";
+      });
+    }
+
+    function filteredLedger(range){
+      return getData("qbfull_ledger",[]).filter(function(l){
+        return l.date>=range.from&&l.date<=range.to;
+      });
+    }
+
+    function balances(ledger){
+      var coa=getData("qbfull_coa",[]);
+      return coa.map(function(acc){
+        var dr=0,cr=0;
+        ledger.forEach(function(l){
+          if(l.dr===acc.code)dr+=Number(l.amount)||0;
+          if(l.cr===acc.code)cr+=Number(l.amount)||0;
+        });
+        var bal=(acc.type==="Asset"||acc.type==="Expense")?dr-cr:cr-dr;
+        return {code:acc.code,name:acc.name,type:acc.type,dr:dr,cr:cr,bal:bal};
+      });
+    }
+
+    function category(acc){
+      var trading=["1300","4010","5010"];
+      if(trading.indexOf(acc.code)!==-1)return "TD";
+      var name=acc.name.toLowerCase();
+      if(name.indexOf("sales")!==-1||name.indexOf("purchase")!==-1||
+         name.indexOf("cost of goods")!==-1||name.indexOf("inventory")!==-1||
+         name.indexOf("stock")!==-1)return "TD";
+      if(acc.type==="Income"||acc.type==="Expense")return "PL";
+      return "BL";
+    }
+
+    function badge(cat){
+      var color=cat==="TD"?"#0077c5":(cat==="PL"?"#f59e0b":"#2ca01c");
+      return '<span style="background:'+color+';color:#fff;padding:3px 9px;'+
+        'border-radius:10px;font-size:11px;font-weight:bold">'+cat+'</span>';
+    }
+
+    function tableRows(list){
+      return list.map(function(acc){
+        return "<tr><td>"+acc.code+"</td><td>"+acc.name+
+          "</td><td class='num'>"+money(acc.bal)+"</td></tr>";
+      }).join("")||'<tr><td colspan="3">Is date me koi entry nahi</td></tr>';
+    }
+
+    window.applyDateReports=function(){
+      var range=getRange();
+      if(range.from>range.to){
+        alert("From Date, To Date se pehle honi chahiye");
+        return;
+      }
+      syncRange(range);
+
+      var ledger=filteredLedger(range);
+      var accs=balances(ledger);
+
+      var income=accs.filter(function(a){return a.type==="Income";});
+      var expense=accs.filter(function(a){return a.type==="Expense";});
+      var totalIncome=income.reduce(function(s,a){return s+a.bal;},0);
+      var totalExpense=expense.reduce(function(s,a){return s+a.bal;},0);
+      var profit=totalIncome-totalExpense;
+
+      var pnl=document.getElementById("pnl-report");
+      if(pnl){
+        pnl.innerHTML=
+          "<p><b>Date:</b> "+range.from+" se "+range.to+" tak</p>"+
+          "<h4>Income</h4><table><tbody>"+tableRows(income)+
+          "<tr><td></td><td><b>Total Income</b></td><td class='num'><b>"+
+          money(totalIncome)+"</b></td></tr></tbody></table>"+
+          "<h4>Expense</h4><table><tbody>"+tableRows(expense)+
+          "<tr><td></td><td><b>Total Expense</b></td><td class='num'><b>"+
+          money(totalExpense)+"</b></td></tr></tbody></table>"+
+          "<p style='font-size:17px'><b>"+
+          (profit>=0?"Net Profit":"Net Loss")+": AED "+money(Math.abs(profit))+
+          "</b></p>";
+      }
+
+      var assets=accs.filter(function(a){return a.type==="Asset";});
+      var liabilities=accs.filter(function(a){return a.type==="Liability";});
+      var equity=accs.filter(function(a){return a.type==="Equity";});
+      var totalAssets=assets.reduce(function(s,a){return s+a.bal;},0);
+      var totalLiabilities=liabilities.reduce(function(s,a){return s+a.bal;},0);
+      var totalEquity=equity.reduce(function(s,a){return s+a.bal;},0);
+
+      var bs=document.getElementById("bs-report");
+      if(bs){
+        bs.innerHTML=
+          "<p><b>Date:</b> "+range.from+" se "+range.to+" tak</p>"+
+          "<h4>Assets</h4><table><tbody>"+tableRows(assets)+
+          "<tr><td></td><td><b>Total Assets</b></td><td class='num'><b>"+
+          money(totalAssets)+"</b></td></tr></tbody></table>"+
+          "<h4>Liabilities</h4><table><tbody>"+tableRows(liabilities)+
+          "<tr><td></td><td><b>Total Liabilities</b></td><td class='num'><b>"+
+          money(totalLiabilities)+"</b></td></tr></tbody></table>"+
+          "<h4>Equity</h4><table><tbody>"+tableRows(equity)+
+          "<tr><td></td><td><b>Total Equity</b></td><td class='num'><b>"+
+          money(totalEquity)+"</b></td></tr></tbody></table>";
+      }
+
+      var tb=document.getElementById("tb-report");
+      if(tb){
+        var totalDr=0,totalCr=0;
+        var rows=accs.map(function(acc){
+          var d=acc.dr>acc.cr?acc.dr-acc.cr:0;
+          var c=acc.cr>acc.dr?acc.cr-acc.dr:0;
+          totalDr+=d;totalCr+=c;
+          if(!d&&!c)return "";
+          return "<tr><td>"+acc.code+"</td><td>"+acc.name+
+            "</td><td class='tb-cat-cell'>"+badge(category(acc))+
+            "</td><td class='num'>"+money(d)+
+            "</td><td class='num'>"+money(c)+"</td></tr>";
+        }).join("");
+
+        tb.innerHTML=rows+
+          "<tr><td></td><td><b>TOTAL</b></td><td class='tb-cat-cell'></td>"+
+          "<td class='num'><b>"+money(totalDr)+"</b></td>"+
+          "<td class='num'><b>"+money(totalCr)+"</b></td></tr>";
+      }
+
+      var vatOut=accs.find(function(a){return a.code==="2200";});
+      var vatIn=accs.find(function(a){return a.code==="1200";});
+      var outputVat=vatOut?vatOut.bal:0;
+      var inputVat=vatIn?vatIn.bal:0;
+
+      var vat=document.getElementById("vat-report");
+      if(vat){
+        vat.innerHTML=
+          "<p><b>Date:</b> "+range.from+" se "+range.to+" tak</p>"+
+          "<table><tbody>"+
+          "<tr><td>Output VAT - Sales par liya</td><td class='num'>"+
+          money(outputVat)+"</td></tr>"+
+          "<tr><td>Input VAT - Purchase par diya</td><td class='num'>"+
+          money(inputVat)+"</td></tr>"+
+          "<tr><td><b>VAT Dena Hai / Wapas Lena Hai</b></td>"+
+          "<td class='num'><b>"+money(outputVat-inputVat)+"</b></td></tr>"+
+          "</tbody></table>";
+      }
+
+      var al=document.getElementById("al-report");
+      if(al){
+        var difference=totalAssets-(totalLiabilities+totalEquity);
+        al.innerHTML=
+          "<p><b>Date:</b> "+range.from+" se "+range.to+" tak</p>"+
+          '<div class="kpi-row">'+
+          '<div class="card"><h4>Total Assets</h4><div class="val">AED '+
+          money(totalAssets)+'</div></div>'+
+          '<div class="card red"><h4>Total Liabilities</h4><div class="val">AED '+
+          money(totalLiabilities)+'</div></div>'+
+          '<div class="card blue"><h4>Total Equity</h4><div class="val">AED '+
+          money(totalEquity)+'</div></div>'+
+          '<div class="card orange"><h4>Difference</h4><div class="val">AED '+
+          money(difference)+'</div></div></div>'+
+          "<h3>ASSETS</h3><table><tbody>"+tableRows(assets)+
+          "<tr><td></td><td><b>Total Assets</b></td><td class='num'><b>"+
+          money(totalAssets)+"</b></td></tr></tbody></table>"+
+          "<h3>LIABILITIES</h3><table><tbody>"+tableRows(liabilities)+
+          "<tr><td></td><td><b>Total Liabilities</b></td><td class='num'><b>"+
+          money(totalLiabilities)+"</b></td></tr></tbody></table>"+
+          "<h3>EQUITY</h3><table><tbody>"+tableRows(equity)+
+          "<tr><td></td><td><b>Total Equity</b></td><td class='num'><b>"+
+          money(totalEquity)+"</b></td></tr></tbody></table>";
+      }
+    };
+
+    window.clearDateReports=function(){
+      syncRange({from:"2000-01-01",to:"2099-12-31"});
+      applyDateReports();
+    };
+
+    document.querySelectorAll(".menu li").forEach(function(li){
+      li.addEventListener("click",function(){
+        var tab=li.getAttribute("data-tab");
+        if(tab==="reports"||tab==="assetsliabilities"){
+          setTimeout(applyDateReports,600);
+        }
+      });
+    });
+
+    applyDateReports();
+  },2600);
+});
+  </script>
 </body>
 </html>
