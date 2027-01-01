@@ -11800,5 +11800,42 @@ setInterval(totals,800);
 document.addEventListener("input",totals,true);
 })();
 </script>
+  <script>
+(function(){
+function num(v){return parseFloat(String(v||"").replace(/[^0-9.\-]/g,""))||0}
+function totals(){
+ var btn=null;
+ document.querySelectorAll("button").forEach(function(b){
+  if(b.textContent.indexOf("Save Journal Entry")>=0)btn=b});
+ if(!btn)return;
+ var el=btn,table=null;
+ for(var i=0;i<6&&el;i++){
+  table=el.querySelector?el.querySelector("table"):null;
+  if(table)break;
+  el=el.parentElement;
+ }
+ if(!table)return;
+ var td=0,tc=0;
+ table.querySelectorAll("tbody tr").forEach(function(r){
+  var ins=r.querySelectorAll("input");
+  if(ins.length>=5){td+=num(ins[3].value);tc+=num(ins[4].value)}
+ });
+ var best=null;
+ document.querySelectorAll("div,p").forEach(function(x){
+  var t=x.textContent.trim();
+  if(t.indexOf("Total Debit")===0&&t.length<140){
+   if(!best||t.length<best.textContent.trim().length)best=x;
+  }
+ });
+ if(best){
+  best.textContent="Total Debit: AED "+td.toFixed(2)
+   +"   Total Credit: AED "+tc.toFixed(2)
+   +"   Difference: AED "+Math.abs(td-tc).toFixed(2);
+ }
+}
+setInterval(totals,700);
+document.addEventListener("input",totals,true);
+})();
+  </script>
 </body>
 </html>
