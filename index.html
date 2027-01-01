@@ -12054,5 +12054,73 @@ function fix(){
 setInterval(fix,700);
 })();
   </script>
+  <script>
+(function(){
+function getMap(){
+ try{return JSON.parse(localStorage.getItem("partialPayments")||"{}")}catch(e){return{}}
+}
+function saveMap(m){localStorage.setItem("partialPayments",JSON.stringify(m))}
+function updateData(invNo,paid,balance){
+ for(var i=0;i<localStorage.length;i++){
+  var k=localStorage.key(i);
+  if(k==="partialPayments")continue;
+  try{
+   var data=JSON.parse(localStorage.getItem(k));
+   var changed=false;
+   (function walk(o){
+    if(!o||typeof o!=="object")return;
+    var s=JSON.stringify(o);
+    if(!Array.isArray(o)&&s.indexOf(invNo)>=0&&s.length<2000){
+     o.paidAmount=paid;o.amountPaid=paid;o.received=paid;
+     o.balance=balance;o.remaining=balance;o.status="PARTIAL";
+     changed=true;
+    }
+    Object.keys(o).forEach(function(x){walk(o[x])});
+   })(data);
+   if(changed)localStorage.setItem(k,JSON.stringify(data));
+  }catch(e){}
+ }
+}
+document.addEventListener("click",function(e){
+ var b=e.target.closest("button");
+ if(!b||b.textContent.trim()!=="Receive Payment")return;
+ var row=b.closest("tr"); if(!row)return;
+ var cells=row.querySelectorAll("td");
+ var invNo=cells[0].textContent.trim();
+ var total=parseFloat(cells[5].textContent.replace(/,/g,""))||0;
+ var map=getMap();
+ var already=map[invNo]?map[invNo].paid:0;
+ var balance=total-already;
+ var amt=prompt("Total: AED "+total.toFixed(2)+"\nPehle mila: AED "+already.toFixed(2)+"\nBaqi: AED "+balance.toFixed(2)+"\n\nAb kitna mila? Amount likho:",balance.toFixed(2));
+ if(amt===null){e.preventDefault();e.stopImmediatePropagation();return}
+ amt=parseFloat(amt);
+ if(!amt||amt<=0){alert("Sahi amount likho");e.preventDefault();e.stopImmediatePropagation();return}
+ if(amt<balance){
+  e.preventDefault();e.stopImmediatePropagation();
+  var paid=already+amt;
+  var bal=total-paid;
+  map[invNo]={paid:paid,balance:bal,total:total};
+  saveMap(map);
+  updateData(invNo,paid,bal);
+  alert("Partial payment save ho gayi.\nMila: AED "+amt.toFixed(2)+"\nBaqi: AED "+bal.toFixed(2));
+  location.reload();
+ }
+},true);
+function show(){
+ var map=getMap();
+ document.querySelectorAll("tr").forEach(function(r){
+  var cells=r.querySelectorAll("td");
+  if(cells.length<7)return;
+  var invNo=cells[0].textContent.trim();
+  if(map[invNo]&&map[invNo].balance>0){
+   cells[6].textContent="PARTIAL Bal "+map[invNo].balance.toFixed(2);
+   cells[6].style.color="#b45309";
+   cells[6].style.fontWeight="bold";
+  }
+ });
+}
+setInterval(show,800);
+})();
+  </script>
 </body>
 </html>
