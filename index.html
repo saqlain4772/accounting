@@ -11030,5 +11030,40 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.companyNameFixReady)return;
+  window.companyNameFixReady=true;
+
+  var COMPANY="AL MADINA TRADING LLC";
+
+  function fixHeadingsForPrint(){
+    var changed=[];
+    document.querySelectorAll("h1,h2,h3,.company-name").forEach(function(el){
+      var text=el.textContent.trim();
+      if(text.toLowerCase().indexOf("otp")>-1 ||
+         text.toLowerCase().indexOf("verification")>-1){
+        changed.push({el:el,old:el.textContent});
+        el.textContent=COMPANY;
+      }
+    });
+    return changed;
+  }
+
+  document.addEventListener("click",function(e){
+    var btn=e.target.closest("button");
+    if(!btn)return;
+    var text=btn.textContent.trim().toLowerCase();
+    if(text!=="print" && text!=="print statement")return;
+
+    var changed=fixHeadingsForPrint();
+    setTimeout(function(){
+      changed.forEach(function(item){
+        item.el.textContent=item.old;
+      });
+    },1500);
+  },true);
+})();
+  </script>
 </body>
 </html>
