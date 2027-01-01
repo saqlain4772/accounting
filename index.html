@@ -11777,5 +11777,80 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.loadingFixReady)return;
+  window.loadingFixReady=true;
+
+  var oldTotals=document.getElementById("invoice-qty-totals");
+  if(oldTotals)oldTotals.remove();
+
+  function hideLoading(){
+    document.querySelectorAll("div,p,span").forEach(function(el){
+      if(el.children.length===0 &&
+         el.textContent.trim().toLowerCase()==="loading system..."){
+        el.textContent="System Ready";
+      }
+    });
+  }
+
+  function renameHeaders(){
+    document.querySelectorAll("th").forEach(function(th){
+      var text=th.textContent.trim();
+      if(text==="Net")th.textContent="Net Amount";
+      if(text==="Total")th.textContent="Total Amount";
+      if(text==="VAT")th.textContent="VAT Amount";
+      if(text==="Grand Total")th.textContent="Total Amount";
+    });
+  }
+
+  function showTotals(){
+    var table=document.getElementById("invoice-items-table");
+    if(!table)return;
+    var totalQty=0,net=0,vat=0;
+    document.querySelectorAll("#invoice-items-body tr").forEach(function(row){
+      var qty=parseFloat(row.querySelector(".inv-qty").value)||0;
+      var rate=parseFloat(row.querySelector(".inv-rate").value)||0;
+      var vatRate=parseFloat(row.querySelector(".inv-vat").value)||0;
+      totalQty+=qty;
+      net+=qty*rate;
+      vat+=qty*rate*vatRate/100;
+    });
+
+    var el=document.getElementById("invoice-amount-totals");
+    if(!el){
+      el=document.createElement("p");
+      el.id="invoice-amount-totals";
+      el.style.fontWeight="bold";
+      table.parentNode.insertBefore(el,table.nextSibling);
+    }
+    el.innerHTML="Total Qty: "+totalQty+
+      " &nbsp; Net Amount: AED "+net.toFixed(2)+
+      " &nbsp; VAT Amount: AED "+vat.toFixed(2)+
+      " &nbsp; <span style='color:#16a34a'>Total Amount: AED "+(net+vat).toFixed(2)+"</span>";
+  }
+
+  function refresh(){
+    hideLoading();
+    renameHeaders();
+    showTotals();
+  }
+
+  document.addEventListener("input",function(){
+    setTimeout(refresh,100);
+  },true);
+
+  document.addEventListener("click",function(){
+    setTimeout(refresh,300);
+  },true);
+
+  window.addEventListener("load",function(){
+    setTimeout(refresh,500);
+    setTimeout(refresh,1500);
+  });
+
+  setTimeout(refresh,800);
+})();
+  </script>
 </body>
 </html>
