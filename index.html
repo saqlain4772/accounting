@@ -8918,5 +8918,105 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.cash1000Ready)return;
+  window.cash1000Ready=true;
+
+  function forceCash1000(){
+    document.querySelectorAll("select").forEach(function(sel){
+      var has1000=false;
+      for(var i=0;i<sel.options.length;i++){
+        var t=sel.options[i].textContent.toLowerCase();
+        if(t.indexOf("1000")>-1 && t.indexOf("cash on hand")>-1){
+          has1000=true;
+          if(sel.selectedIndex!==i){
+            sel.selectedIndex=i;
+            sel.dispatchEvent(new Event("change",{bubbles:true}));
+          }
+          break;
+        }
+      }
+      if(has1000){
+        var box=sel.closest("div");
+        if(box)box.style.display="none";
+      }
+    });
+
+    document.querySelectorAll("input").forEach(function(input){
+      var label="";
+      var box=input.closest("div");
+      if(box){
+        var lab=box.querySelector("label");
+        if(lab)label=lab.textContent.toLowerCase();
+      }
+      if(label.indexOf("cash / bank account number")>-1){
+        input.value="1000";
+        if(box)box.style.display="none";
+      }
+      if(label.indexOf("cash / bank account name")>-1){
+        input.value="Cash on Hand";
+        if(box)box.style.display="none";
+      }
+    });
+  }
+
+  function setup(){
+    var cashBank=document.getElementById("cash-bank-option");
+    if(cashBank)cashBank.style.display="none";
+
+    document.querySelectorAll("label").forEach(function(label){
+      var text=(label.textContent||"").trim().toLowerCase();
+      var box=label.closest("div");
+
+      if(text.indexOf("cash / bank account")>-1 ||
+         text.indexOf("cash/bank account")>-1 ||
+         text.indexOf("paisa cash se ya bank se")>-1){
+        if(box)box.style.display="none";
+      }
+
+      if(text.indexOf("doosra account number")>-1 ||
+         text.indexOf("account number - jis ko diya")>-1){
+        label.textContent="Party / Customer Account Number";
+      }
+
+      if(text.indexOf("doosra account name")>-1 ||
+         text.indexOf("account name - jis ko diya")>-1){
+        label.textContent="Party / Customer Account Name";
+      }
+    });
+
+    forceCash1000();
+  }
+
+  document.addEventListener("click",function(e){
+    var btn=e.target.closest("button");
+    if(!btn)return;
+    var btnText=(btn.textContent||"").trim().toLowerCase();
+
+    if(btnText.indexOf("save")>-1){
+      var bad=false;
+      document.querySelectorAll("input").forEach(function(input){
+        if((input.value||"").trim()==="1000" && input.offsetParent!==null){
+          bad=true;
+        }
+      });
+      if(bad){
+        e.preventDefault();
+        e.stopPropagation();
+        alert("Yahan 1000 mat likho. 1000 Cash on Hand tumhara apna account hai, woh peeche khud lag raha hai. Yahan sirf Party ya Customer ka account likho.");
+        return false;
+      }
+      forceCash1000();
+    }
+
+    setTimeout(setup,100);
+    setTimeout(setup,500);
+  },true);
+
+  setup();
+  setInterval(setup,1000);
+})();
+  </script>
 </body>
 </html>
