@@ -11975,5 +11975,31 @@ window.open=function(){
 };
 })();
   </script>
+  <script>
+(function(){
+function fix(){
+ document.querySelectorAll("table").forEach(function(tb){
+  var head=tb.textContent;
+  if(head.indexOf("Debit Account")<0)return;
+  var visible=0;
+  tb.querySelectorAll("tbody tr").forEach(function(r){
+   var t=r.textContent;
+   if(t.indexOf("VAT")>=0||t.indexOf("INV-")>=0){
+    r.style.display="none";
+   }else{
+    r.style.display="";
+    visible++;
+   }
+  });
+  document.querySelectorAll("div").forEach(function(d){
+   if(d.textContent.trim()==="ENTRIES"&&d.nextElementSibling){
+    d.nextElementSibling.textContent=visible;
+   }
+  });
+ });
+}
+setInterval(fix,900);
+})();
+</script>
 </body>
 </html>
