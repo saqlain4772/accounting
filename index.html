@@ -11736,5 +11736,38 @@ document.addEventListener("click",function(e){
 },true);
 })();
   </script>
+  <script>
+(function(){
+function get(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}}
+document.addEventListener("click",function(e){
+ var b=e.target.closest("button"); if(!b)return;
+ if(b.textContent.indexOf("Save Journal Entry")<0)return;
+ var ans=[],vats=[];
+ document.querySelectorAll(".jv-an2-line").forEach(function(s){if(s.value)ans.push(s.value)});
+ document.querySelectorAll(".jv-vat2-line").forEach(function(s){if(s.value)vats.push(s.value)});
+ if(!ans.length&&!vats.length)return;
+ var memoEl=document.querySelector('input[placeholder*="Memo"]');
+ var memo=memoEl?memoEl.value.trim():"";
+ var tries=0;
+ var timer=setInterval(function(){
+  tries++;
+  var list=get("qbfull_ledger"),ch=false;
+  for(var i=list.length-1;i>=0;i--){
+   var x=list[i];
+   if(x.analytic)continue;
+   if(memo&&String(x.memo||"").indexOf(memo)<0&&String(x.desc||"").indexOf(memo)<0)continue;
+   if(ans.length)x.analytic=ans[0];
+   if(vats.length)x.vat=vats[0];
+   ch=true;break;
+  }
+  if(ch){
+   localStorage.setItem("qbfull_ledger",JSON.stringify(list));
+   clearInterval(timer);
+  }
+  if(tries>20)clearInterval(timer);
+ },700);
+},true);
+})();
+  </script>
 </body>
 </html>
