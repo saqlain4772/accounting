@@ -11724,5 +11724,58 @@ document.addEventListener("DOMContentLoaded",function(){
   setInterval(setup,1000);
 })();
   </script>
+  <script>
+(function(){
+  if(window.netTotalAmountReady)return;
+  window.netTotalAmountReady=true;
+
+  function renameText(){
+    document.querySelectorAll("th").forEach(function(th){
+      var text=th.textContent.trim();
+      if(text==="Net")th.textContent="Net Amount";
+      if(text==="Total")th.textContent="Total Amount";
+      if(text==="VAT")th.textContent="VAT Amount";
+      if(text==="Grand Total")th.textContent="Total Amount";
+    });
+
+    var totals=document.getElementById("invoice-qty-totals");
+    if(totals && totals.textContent.indexOf("Grand Total")>-1){
+      totals.innerHTML=totals.innerHTML
+        .replace(/Net:/g,"Net Amount:")
+        .replace(/VAT:/g,"VAT Amount:")
+        .replace(/Grand Total:/g,"Total Amount:");
+    }
+
+    if(totals){
+      document.querySelectorAll("p,div,span").forEach(function(el){
+        if(el.children.length>2)return;
+        var text=el.textContent.trim();
+        if(text.indexOf("Net: AED 0.00")>-1 ||
+           (text.indexOf("Grand Total: AED 0.00")>-1 && el!==totals)){
+          el.innerHTML=totals.innerHTML;
+        }
+      });
+    }
+  }
+
+  var oldUpdate=window.updateInvoiceQtyTotals;
+  if(oldUpdate){
+    window.updateInvoiceQtyTotals=function(){
+      var result=oldUpdate();
+      renameText();
+      return result;
+    };
+  }
+
+  renameText();
+  setInterval(renameText,500);
+  document.addEventListener("input",function(){
+    setTimeout(renameText,100);
+  },true);
+  document.addEventListener("click",function(){
+    setTimeout(renameText,200);
+  },true);
+})();
+  </script>
 </body>
 </html>
