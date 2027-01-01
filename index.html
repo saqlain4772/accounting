@@ -9018,5 +9018,195 @@ document.addEventListener("DOMContentLoaded",function(){
   setInterval(setup,1000);
 })();
   </script>
+  <script>
+(function(){
+  if(window.paymentEditReady)return;
+  window.paymentEditReady=true;
+
+  var editingRef="";
+
+  function findInputByLabel(words){
+    var found=null;
+    document.querySelectorAll("label").forEach(function(label){
+      var text=(label.textContent||"").toLowerCase();
+      var ok=true;
+      words.forEach(function(w){
+        if(text.indexOf(w)===-1)ok=false;
+      });
+      if(ok && !found){
+        var box=label.closest("div");
+        if(box)found=box.querySelector("input,select,textarea");
+      }
+    });
+    return found;
+  }
+
+  function setValue(el,value){
+    if(!el)return;
+    el.value=value;
+    el.dispatchEvent(new Event("input",{bubbles:true}));
+    el.dispatchEvent(new Event("change",{bubbles:true}));
+  }
+
+  function parseAccount(text){
+    var m=(text||"").trim().match(/^(\d+)\s*-\s*(.+)$/);
+    if(m)return {number:m[1],name:"- "+m[2].trim()};
+    return {number:"",name:(text||"").trim()};
+  }
+
+  window.editPaymentReceived=function(btn){
+    var row=btn.closest("tr");
+    if(!row)return;
+    var cells=row.querySelectorAll("td");
+    if(cells.length<7)return;
+
+    var ref=cells[0].textContent.trim();
+    var date=cells[1].textContent.trim();
+    var type=cells[2].textContent.trim().toLowerCase();
+    var party=parseAccount(cells[4].textContent);
+    var description=cells[5].textContent.trim();
+    var amount=cells[6].textContent.trim().replace(/,/g,"");
+
+    editingRef=ref;
+
+    setValue(findInputByLabel(["date"]),date);
+
+    var typeSelect=findInputByLabel(["payment","received"]);
+    if(typeSelect && typeSelect.tagName==="SELECT"){
+      for(var i=0;i<typeSelect.options.length;i++){
+        var t=typeSelect.options[i].textContent.toLowerCase();
+        if(type.indexOf("received")>-1 && t.indexOf("received")>-1){
+          typeSelect.selectedIndex=i;break;
+        }
+        if(type.indexOf("payment")>-1 && t.indexOf("payment")>-1){
+          typeSelect.selectedIndex=i;break;
+        }
+      }
+      typeSelect.dispatchEvent(new Event("change",{bubbles:true}));
+    }
+
+    setValue(findInputByLabel(["party","number"]),party.number);
+    setValue(findInputByLabel(["party","name"]),party.name);
+    setValue(findInputByLabel(["description"]),description);
+    setValue(findInputByLabel(["amount"]),amount);
+
+    document.querySelectorAll("button").forEach(function(b){
+      if(b.textContent.trim().toLowerCase()==="save"){
+        b.textContent="Update";
+      }
+    });
+
+    window.scrollTo({top:0,behavior:"smooth"});
+    alert(ref+" edit ke liye upar aa gayi hai. Jo badalna hai badlo, phir Update dabao.");
+  };
+
+  function updateInStorage(data){
+    var done=false;
+
+    function walk(obj){
+      if(!obj || typeof obj!=="object")return;
+      if(Array.isArray(obj)){
+        obj.forEach(walk);
+        return;
+      }
+      var refValue=obj.ref||obj.reference||obj.id||obj.voucher||obj.voucherNo;
+      if(String(refValue)===editingRef){
+        Object.keys(obj).forEach(function(key){
+          var k=key.toLowerCase();
+          if(k==="date" || k.indexOf("date")>-1)obj[key]=data.date;
+          if(k==="amount" || k==="total" || k==="value")obj[key]=data.amount;
+          if(k.indexOf("description")>-1 || k==="detail" || k==="narration")obj[key]=data.description;
+          if(k.indexOf("party")>-1 || k.indexOf("doosra")>-1 || k.indexOf("other")>-1){
+            if(k.indexOf("number")>-1 || k.indexOf("code")>-1 || k.indexOf("id")>-1)obj[key]=data.partyNumber;
+            else if(k.indexOf("name")>-1)obj[key]=data.partyName;
+            else obj[key]=data.partyNumber+" - "+data.partyName.replace(/^-\s*/,"");
+          }
+        });
+        done=true;
+      }
+      Object.keys(obj).forEach(function(key){walk(obj[key]);});
+    }
+
+    for(var i=0;i<localStorage.length;i++){
+      var key=localStorage.key(i);
+      var raw=localStorage.getItem(key);
+      if(!raw || raw.indexOf(editingRef)===-1)continue;
+      try{
+        var parsed=JSON.parse(raw);
+        walk(parsed);
+        localStorage.setItem(key,JSON.stringify(parsed));
+      }catch(e){}
+    }
+    return done;
+  }
+
+  document.addEventListener("click",function(e){
+    var btn=e.target.closest("button");
+    if(!btn)return;
+    if(btn.textContent.trim().toLowerCase()!=="update" || !editingRef)return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    var dateEl=findInputByLabel(["date"]);
+    var partyNoEl=findInputByLabel(["party","number"]);
+    var partyNameEl=findInputByLabel(["party","name"]);
+    var descEl=findInputByLabel(["description"]);
+    var amountEl=findInputByLabel(["amount"]);
+
+    var data={
+      date:dateEl?dateEl.value:"",
+      partyNumber:partyNoEl?partyNoEl.value.trim():"",
+      partyName:partyNameEl?partyNameEl.value.trim():"",
+      description:descEl?descEl.value.trim():"",
+      amount:amountEl?parseFloat(amountEl.value||"0"):0
+    };
+
+    if(data.partyNumber==="1000"){
+      alert("Yahan 1000 mat likho. 1000 Cash on Hand tumhara apna account hai. Party ya Customer ka account likho.");
+      return false;
+    }
+    if(!data.partyNumber || !data.amount){
+      alert("Party account number aur Amount lazmi likho.");
+      return false;
+    }
+
+    if(updateInStorage(data)){
+      alert(editingRef+" update ho gayi hai.");
+      editingRef="";
+      location.reload();
+    }else{
+      alert("Entry update nahi ho saki. Is page ki photo bhej do.");
+    }
+    return false;
+  },true);
+
+  function addEditButtons(){
+    document.querySelectorAll("table tr").forEach(function(row){
+      var text=row.textContent||"";
+      if(text.indexOf("PAY-")===-1 && text.indexOf("RCV-")===-1)return;
+      if(row.querySelector(".payment-edit-btn"))return;
+
+      var deleteBtn=null;
+      row.querySelectorAll("button").forEach(function(b){
+        if(b.textContent.trim().toLowerCase()==="delete")deleteBtn=b;
+      });
+      if(!deleteBtn)return;
+
+      var editBtn=document.createElement("button");
+      editBtn.type="button";
+      editBtn.className="payment-edit-btn";
+      editBtn.textContent="Edit";
+      editBtn.style.cssText="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:7px 12px;font-weight:bold;margin-right:6px;margin-bottom:4px";
+      editBtn.onclick=function(){window.editPaymentReceived(editBtn);};
+
+      deleteBtn.parentNode.insertBefore(editBtn,deleteBtn);
+    });
+  }
+
+  addEditButtons();
+  setInterval(addEditButtons,1000);
+})();
+      </script>
 </body>
 </html>
