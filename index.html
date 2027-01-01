@@ -12204,5 +12204,98 @@ function addButtons(){
 setInterval(addButtons,800);
 })();
   </script>
+  <script>
+(function(){
+function getMap(){
+ try{return JSON.parse(localStorage.getItem("partialPayments")||"{}")}catch(e){return{}}
+}
+function findInvoice(invNo){
+ var best=null;
+ for(var i=0;i<localStorage.length;i++){
+  var k=localStorage.key(i);
+  if(k==="partialPayments")continue;
+  try{
+   var data=JSON.parse(localStorage.getItem(k));
+   (function walk(o){
+    if(!o||typeof o!=="object")return;
+    if(!Array.isArray(o)){
+     var s=JSON.stringify(o);
+     if(s.indexOf(invNo)>=0&&s.length>80&&(!best||s.length<JSON.stringify(best).length))best=o;
+    }
+    Object.keys(o).forEach(function(x){walk(o[x])});
+   })(data);
+  }catch(e){}
+ }
+ return best||{};
+}
+function money(n){return "AED "+Number(n||0).toFixed(2)}
+function details(inv){
+ var rows="";
+ Object.keys(inv).forEach(function(k){
+  var v=inv[k];
+  if(Array.isArray(v)){
+   v.forEach(function(it,idx){
+    if(it&&typeof it==="object"){
+     var txt=Object.keys(it).map(function(x){return x+": "+it[x]}).join(" | ");
+     rows+="<tr><td>"+(idx+1)+"</td><td>"+txt+"</td></tr>";
+    }
+   });
+  }
+ });
+ if(!rows){
+  Object.keys(inv).forEach(function(k){
+   var v=inv[k];
+   if(v===null||typeof v==="object")return;
+   rows+="<tr><td>"+k+"</td><td>"+v+"</td></tr>";
+  });
+ }
+ return rows||"<tr><td>Detail</td><td>Invoice detail save nahi mili</td></tr>";
+}
+function printReceipt(row){
+ var cells=row.querySelectorAll("td");
+ var invNo=cells[0].textContent.trim();
+ var p=getMap()[invNo]||{};
+ var inv=findInvoice(invNo);
+ var project=inv.project||inv.analytical||inv.analyticalAccount||inv.projectName||"";
+ var w=window.open("","_blank");
+ w.document.write(
+ "<html><head><title>Partial Payment Receipt</title>"+
+ "<style>body{font-family:Arial;padding:30px;color:#111}h1{text-align:center}table{width:100%;border-collapse:collapse;margin:18px 0}td,th{border:1px solid #999;padding:9px;text-align:left;word-break:break-word}.right{text-align:right}.total{font-size:18px;font-weight:bold}</style></head><body>"+
+ "<h1>Partial Payment Receipt</h1>"+
+ "<p><b>Invoice No:</b> "+invNo+"<br>"+
+ "<b>Customer:</b> "+cells[2].textContent.trim()+"<br>"+
+ "<b>Invoice Date:</b> "+cells[1].textContent.trim()+"<br>"+
+ (project?"<b>Project:</b> "+project+"<br>":"")+
+ "<b>Receipt Date:</b> "+new Date().toLocaleDateString("en-GB")+"<br>"+
+ "<b>Status:</b> PARTIAL</p>"+
+ "<table><tr><th>Sr / Field</th><th>Invoice Detail</th></tr>"+details(inv)+"</table>"+
+ "<p class='right'>Invoice Total: <b>"+money(p.total)+"</b><br>"+
+ "Received: <b>"+money(p.paid)+"</b><br>"+
+ "<span class='total'>Balance Due: "+money(p.balance)+"</span></p>"+
+ "<p style='margin-top:60px'>Received By: __________________ &nbsp;&nbsp; Customer Signature: __________________</p>"+
+ "</body></html>");
+ w.document.close();
+ setTimeout(function(){w.print()},500);
+}
+function fixButtons(){
+ var map=getMap();
+ document.querySelectorAll(".partial-print-btn").forEach(function(b){b.remove()});
+ document.querySelectorAll("tr").forEach(function(r){
+  var cells=r.querySelectorAll("td");
+  if(cells.length<7)return;
+  var invNo=cells[0].textContent.trim();
+  if(!map[invNo]||map[invNo].balance<=0)return;
+  if(r.querySelector(".partial-print-btn2"))return;
+  var btn=document.createElement("button");
+  btn.textContent="Print Receipt";
+  btn.className="partial-print-btn2";
+  btn.style.cssText="margin-left:6px;background:#065f46;color:#fff;border:0;padding:7px 10px;border-radius:5px";
+  btn.onclick=function(){printReceipt(r)};
+  cells[cells.length-1].appendChild(btn);
+ });
+}
+setInterval(fixButtons,900);
+})();
+  </script>
 </body>
 </html>
