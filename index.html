@@ -12034,5 +12034,54 @@ document.addEventListener("DOMContentLoaded",function(){
   setTimeout(showEverything,800);
 })();
   </script>
+  <script>
+(function(){
+  if(window.loginHideFixReady)return;
+  window.loginHideFixReady=true;
+
+  function isLoggedIn(){
+    for(var i=0;i<localStorage.length;i++){
+      var key=localStorage.key(i).toLowerCase();
+      var value=localStorage.getItem(localStorage.key(i))||"";
+      if((key.indexOf("user")>-1 || key.indexOf("login")>-1 ||
+          key.indexOf("session")>-1 || key.indexOf("account")>-1 ||
+          key.indexOf("current")>-1) && value.length>2){
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function hideLoginPages(){
+    if(!isLoggedIn())return;
+    document.querySelectorAll("div,section").forEach(function(el){
+      var text=el.textContent||"";
+      var isLogin=text.indexOf("Saqlain Accounting Pro")>-1 &&
+                  text.indexOf("Email ya Mobile Number")>-1;
+      var isCreate=text.indexOf("Create Account")>-1 &&
+                   text.indexOf("Email ya Mobile Number")>-1 &&
+                   text.indexOf("Naam")>-1;
+      var isForgot=text.indexOf("Forgot Account / Password Reset")>-1 &&
+                   text.indexOf("Email ya Mobile Number")>-1;
+      if((isLogin || isCreate || isForgot) && text.length<600){
+        el.style.display="none";
+      }
+    });
+  }
+
+  document.addEventListener("click",function(){
+    setTimeout(hideLoginPages,300);
+    setTimeout(hideLoginPages,900);
+    setTimeout(hideLoginPages,1600);
+  },true);
+
+  window.addEventListener("load",function(){
+    setTimeout(hideLoginPages,600);
+    setTimeout(hideLoginPages,1600);
+  });
+
+  setTimeout(hideLoginPages,900);
+})();
+  </script>
 </body>
 </html>
