@@ -11668,5 +11668,49 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  function analytics(){
+    var out=[];
+    try{
+      JSON.parse(localStorage.getItem("qbfull_analytics")||"[]").forEach(function(a){
+        if(a&&a.name)out.push(a.name);
+      });
+    }catch(e){}
+    return out;
+  }
+  function makeSelect(cls,items,width){
+    var s=document.createElement("select");
+    s.className=cls;
+    s.style.width=width;
+    s.style.minWidth=width;
+    items.forEach(function(v){
+      var o=document.createElement("option");
+      o.value=v[0];o.textContent=v[1];s.appendChild(o);
+    });
+    return s;
+  }
+  function fix(){
+    document.querySelectorAll("table").forEach(function(table){
+      var heads=[].map.call(table.querySelectorAll("th"),function(h){return h.textContent.trim();});
+      var ai=heads.indexOf("Analytical Ac");
+      var vi=heads.indexOf("VAT");
+      if(ai<0||vi<0)return;
+      table.querySelectorAll("tr").forEach(function(row){
+        if(row.querySelector("th"))return;
+        if(row.querySelector(".jv-line-analytic"))return;
+        if(row.children.length>=heads.length)return;
+        var td1=document.createElement("td");
+        td1.appendChild(makeSelect("jv-line-analytic",[["","None"]].concat(analytics().map(function(n){return [n,n];})),"130px"));
+        row.insertBefore(td1,row.children[ai]||null);
+        var td2=document.createElement("td");
+        td2.appendChild(makeSelect("jv-line-vat",["No VAT","5% Input VAT","5% Output VAT","0% VAT","Exempt"].map(function(v){return [v,v];}),"110px"));
+        row.insertBefore(td2,row.children[vi]||null);
+      });
+    });
+  }
+  setInterval(fix,500);
+})();
+  </script>
 </body>
 </html>
