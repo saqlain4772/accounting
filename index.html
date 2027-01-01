@@ -12118,5 +12118,102 @@ document.addEventListener("DOMContentLoaded",function(){
   setTimeout(lockLoginPages,700);
 })();
 </script>
+  <style>
+[data-menu-page]{display:none !important;}
+body[data-open-page="1"] [data-menu-page="1"],
+body[data-open-page="2"] [data-menu-page="2"],
+body[data-open-page="3"] [data-menu-page="3"],
+body[data-open-page="4"] [data-menu-page="4"],
+body[data-open-page="5"] [data-menu-page="5"],
+body[data-open-page="6"] [data-menu-page="6"],
+body[data-open-page="7"] [data-menu-page="7"],
+body[data-open-page="8"] [data-menu-page="8"],
+body[data-open-page="9"] [data-menu-page="9"],
+body[data-open-page="10"] [data-menu-page="10"],
+body[data-open-page="11"] [data-menu-page="11"],
+body[data-open-page="12"] [data-menu-page="12"],
+body[data-open-page="13"] [data-menu-page="13"],
+body[data-open-page="14"] [data-menu-page="14"],
+body[data-open-page="15"] [data-menu-page="15"],
+body[data-open-page="16"] [data-menu-page="16"],
+body[data-open-page="17"] [data-menu-page="17"],
+body[data-open-page="18"] [data-menu-page="18"],
+body[data-open-page="19"] [data-menu-page="19"],
+body[data-open-page="20"] [data-menu-page="20"],
+body[data-open-page="21"] [data-menu-page="21"]{display:block !important;}
+</style>
+<script>
+(function(){
+  if(window.onlyOnePageReady)return;
+  window.onlyOnePageReady=true;
+
+  var starts=[
+    [1,["dashboard","all general ledger","summary"]],
+    [2,["banking","transfers"]],
+    [3,["sales & tax invoices","sales invoices"]],
+    [4,["expenses","supplier bills"]],
+    [5,["add product","products","inventory","stock find"]],
+    [6,["customers","suppliers"]],
+    [7,["journal entry","journal vouchers","journal entry find"]],
+    [8,["account ledger statement","ledger statement"]],
+    [9,["chart of accounts","add account"]],
+    [10,["financial reports","vat report","profit"]],
+    [11,["company","excel","backup"]],
+    [12,["bank reconciliation"]],
+    [13,["pdc in","cheque mila"]],
+    [14,["pdc out","cheque diya"]],
+    [15,["recurring"]],
+    [16,["payment & received","saved payment"]],
+    [17,["create multi-item","create invoice"]],
+    [18,["assets and liabilities"]],
+    [19,["draft entries"]],
+    [20,["analytical account"]],
+    [21,["credit and debit notes","credit note","debit note"]]
+  ];
+
+  function markPages(){
+    var current=1;
+    document.querySelectorAll(".panel").forEach(function(panel){
+      var heading=panel.querySelector("h1,h2,h3,h4");
+      var text=heading ? heading.textContent.trim().toLowerCase() : "";
+      for(var i=0;i<starts.length;i++){
+        var number=starts[i][0];
+        var words=starts[i][1];
+        if(number<current)continue;
+        for(var j=0;j<words.length;j++){
+          if(text.indexOf(words[j])>-1){
+            current=number;
+            break;
+          }
+        }
+      }
+      panel.setAttribute("data-menu-page",String(current));
+    });
+  }
+
+  function openPage(number){
+    markPages();
+    document.body.setAttribute("data-open-page",String(number));
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  document.addEventListener("click",function(e){
+    var item=e.target.closest("a,button,li");
+    if(!item)return;
+    var text=item.textContent.trim();
+    var match=text.match(/^(\d{1,2})\.\s+/);
+    if(!match || text.length>60)return;
+    var number=match[1];
+    setTimeout(function(){openPage(number);},200);
+    setTimeout(function(){openPage(number);},800);
+  },true);
+
+  window.addEventListener("load",function(){
+    setTimeout(function(){openPage(1);},600);
+  });
+
+  setTimeout(function(){openPage(1);},900);
+})();
+</script>
 </body>
 </html>
