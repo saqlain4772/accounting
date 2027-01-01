@@ -12041,5 +12041,18 @@ function fix(){
 setInterval(fix,700);
 })();
   </script>
+  <script>
+(function(){
+function fix(){
+ document.querySelectorAll("div,span,p").forEach(function(x){
+  var t=x.textContent.trim();
+  if(t.indexOf("Difference:")===0&&t.indexOf("Total")<0&&t.length<40){
+   x.style.display="none";
+  }
+ });
+}
+setInterval(fix,700);
+})();
+  </script>
 </body>
 </html>
