@@ -12316,5 +12316,39 @@ body[data-open-page="21"] [data-menu-page="21"]{display:block !important;}
     });
 })();
   </script>
+  <script>
+(function(){
+  if(window.salesOpenFixReady)return;
+  window.salesOpenFixReady=true;
+
+  function openSales(){
+    document.querySelectorAll("style").forEach(function(style){
+      var text=style.textContent||"";
+      if(text.indexOf("data-menu-page")>-1)style.remove();
+    });
+    document.body.removeAttribute("data-open-page");
+    document.querySelectorAll("[data-menu-page]").forEach(function(el){
+      el.removeAttribute("data-menu-page");
+      el.style.display="";
+    });
+    document.querySelectorAll(".panel,section").forEach(function(el){
+      el.style.display="";
+      el.classList.remove("hidden");
+    });
+  }
+
+  document.addEventListener("click",function(){
+    setTimeout(openSales,400);
+    setTimeout(openSales,1200);
+  },true);
+
+  window.addEventListener("load",function(){
+    setTimeout(openSales,700);
+    setTimeout(openSales,1700);
+  });
+
+  setTimeout(openSales,1000);
+})();
+  </script>
 </body>
 </html>
