@@ -11957,5 +11957,23 @@ function hideMemo(){
 setInterval(hideMemo,700);
 })();
   </script>
+  <script>
+(function(){
+var oldOpen=window.open;
+window.open=function(){
+ var w=oldOpen.apply(window,arguments);
+ if(w&&w.document){
+  var oldWrite=w.document.write.bind(w.document);
+  w.document.write=function(html){
+   if(typeof html==="string"){
+    html=html.replace(/Memo:[^<]*/g,"");
+   }
+   return oldWrite(html);
+  };
+ }
+ return w;
+};
+})();
+  </script>
 </body>
 </html>
