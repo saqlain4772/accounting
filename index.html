@@ -12215,5 +12215,92 @@ body[data-open-page="21"] [data-menu-page="21"]{display:block !important;}
   setTimeout(function(){openPage(1);},900);
 })();
 </script>
+  <script>
+(function(){
+  if(window.fullCleanupReady)return;
+  window.fullCleanupReady=true;
+
+  function cleanup(){
+    document.querySelectorAll("style").forEach(function(style){
+      var text=style.textContent||"";
+      if(text.indexOf("data-menu-page")>-1 ||
+         text.indexOf("data-login-page")>-1){
+        style.remove();
+      }
+    });
+
+    document.body.removeAttribute("data-open-page");
+
+    document.querySelectorAll("[data-menu-page]").forEach(function(el){
+      el.removeAttribute("data-menu-page");
+    });
+
+    document.querySelectorAll(".panel,section").forEach(function(el){
+      el.style.display="";
+      el.classList.remove("hidden");
+    });
+
+    document.querySelectorAll("div,section").forEach(function(el){
+      var text=el.textContent||"";
+      if(text.length<700 &&
+         text.indexOf("Email ya Mobile Number")>-1 &&
+         (text.indexOf("Saqlain Accounting Pro")>-1 ||
+          text.indexOf("Create Account")>-1 ||
+          text.indexOf("Forgot Account")>-1)){
+        el.style.display="none";
+      }
+    });
+
+    document.querySelectorAll("div,p,span").forEach(function(el){
+      if(el.children.length===0 &&
+         el.textContent.trim().toLowerCase()==="loading system..."){
+        el.textContent="System Ready";
+      }
+    });
+  }
+
+  var headings={
+    "1":"dashboard","2":"banking","3":"sales","4":"expenses",
+    "5":"products","6":"customers","7":"journal entry",
+    "8":"account ledger","9":"chart of accounts",
+    "10":"financial reports","11":"company",
+    "12":"bank reconciliation","13":"pdc in","14":"pdc out",
+    "15":"recurring","16":"payment & received",
+    "17":"create multi-item","18":"assets and liabilities",
+    "19":"draft entries","20":"analytical account",
+    "21":"credit and debit notes"
+  };
+
+  document.addEventListener("click",function(e){
+    var item=e.target.closest("a,button,li");
+    if(!item)return;
+    var text=item.textContent.trim();
+    var match=text.match(/^(\d{1,2})\.\s+/);
+    if(!match || text.length>60)return;
+
+    var word=headings[match[1]];
+    setTimeout(cleanup,300);
+    setTimeout(cleanup,1000);
+    setTimeout(function(){
+      cleanup();
+      if(!word)return;
+      var target=null;
+      document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+        if(!target && h.textContent.trim().toLowerCase().indexOf(word)>-1){
+          target=h;
+        }
+      });
+      if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+    },1800);
+  },true);
+
+  window.addEventListener("load",function(){
+    setTimeout(cleanup,600);
+    setTimeout(cleanup,1600);
+  });
+
+  setTimeout(cleanup,900);
+})();
+  </script>
 </body>
 </html>
