@@ -9677,5 +9677,146 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.accountLedgerSearchReady)return;
+  window.accountLedgerSearchReady=true;
+
+  function findPanel(){
+    var found=null;
+    document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+      if(h.textContent.trim().toLowerCase()==="account-wise ledger statement"){
+        found=h.closest(".panel") || h.parentElement;
+      }
+    });
+    return found;
+  }
+
+  function collectAccounts(){
+    var seen={};
+    var list=[];
+    document.querySelectorAll("select option").forEach(function(opt){
+      var text=opt.textContent.trim().replace(/\s+/g," ");
+      if(/^\d+\s*-/.test(text) && !seen[text]){
+        seen[text]=true;
+        list.push(text);
+      }
+    });
+    document.querySelectorAll("table td").forEach(function(td){
+      var text=td.textContent.trim().replace(/\s+/g," ");
+      if(/^\d+\s*-\s*[A-Za-z]/.test(text) && text.length<70 && !seen[text]){
+        seen[text]=true;
+        list.push(text);
+      }
+    });
+    return list.sort();
+  }
+
+  window.selectLedgerAccount=function(){
+    var input=document.getElementById("ledger-account-search");
+    var heading=document.getElementById("ledger-account-heading");
+    if(!input || !heading)return;
+    var value=input.value.trim();
+    if(value){
+      heading.textContent=value;
+      localStorage.setItem("qbfull_ledger_account",value);
+    }
+  };
+
+  window.filterLedgerStatement=function(){
+    var panel=findPanel();
+    if(!panel)return;
+    var search=(document.getElementById("ledger-find-text").value||"").trim().toLowerCase();
+    var shown=0;
+    panel.querySelectorAll("table tr").forEach(function(row,index){
+      if(index===0 || row.querySelector("th"))return;
+      var ok=!search || row.textContent.toLowerCase().indexOf(search)>-1;
+      row.style.display=ok ? "" : "none";
+      if(ok)shown++;
+    });
+    var msg=document.getElementById("ledger-find-msg");
+    if(msg)msg.textContent=shown+" entry nazar aa rahi hai";
+  };
+
+  window.printLedgerStatementNew=function(){
+    var panel=findPanel();
+    if(!panel)return;
+    var table=panel.querySelector("table");
+    var account=document.getElementById("ledger-account-heading").textContent.trim();
+    if(!table)return;
+
+    var clone=table.cloneNode(true);
+    clone.querySelectorAll("tr").forEach(function(row,index){
+      if(index>0 && row.style.display==="none")row.remove();
+    });
+
+    var win=window.open("","_blank");
+    win.document.write(
+      "<html><head><title>Account Ledger Statement</title>"+
+      "<style>body{font-family:Arial,sans-serif;padding:20px;color:#0f172a}"+
+      "h2{text-align:center;margin-bottom:4px}.account{text-align:center;font-size:19px;font-weight:bold;color:#14532d;margin-bottom:16px}"+
+      "table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:13px}"+
+      "th{background:#14532d;color:#fff}</style></head><body>"+
+      "<h2>Account-Wise Ledger Statement</h2>"+
+      "<div class='account'>"+account+"</div>"+
+      clone.outerHTML+
+      "</body></html>"
+    );
+    win.document.close();
+    win.focus();
+    setTimeout(function(){win.print();},500);
+  };
+
+  function setup(){
+    var panel=findPanel();
+    if(!panel)return;
+    if(document.getElementById("ledger-search-box"))return;
+    var table=panel.querySelector("table");
+    if(!table)return;
+
+    var saved=localStorage.getItem("qbfull_ledger_account")||"1000 - Cash On Hand";
+    var accounts=collectAccounts();
+    var options=accounts.map(function(a){
+      return '<option value="'+a.replace(/"/g,"&quot;")+'">';
+    }).join("");
+
+    var box=document.createElement("div");
+    box.id="ledger-search-box";
+    box.style.cssText="margin:12px 0";
+    box.innerHTML=
+      '<div id="ledger-account-heading" style="font-size:20px;font-weight:bold;color:#14532d;background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:10px;padding:12px;text-align:center;margin-bottom:12px">'+saved+'</div>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
+      '<div style="flex:2;min-width:190px"><label style="font-weight:bold">Account Search - Naam Ya Number Likho</label>'+
+      '<input id="ledger-account-search" list="ledger-account-list" type="text" value="'+saved.replace(/"/g,"&quot;")+'" '+
+      'placeholder="Misal 1000 ya Cash" onchange="selectLedgerAccount()" oninput="selectLedgerAccount()" '+
+      'style="width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:8px">'+
+      '<datalist id="ledger-account-list">'+options+'</datalist></div>'+
+      '<div style="flex:1;min-width:150px"><label style="font-weight:bold">Find Entry</label>'+
+      '<input id="ledger-find-text" type="text" placeholder="Misal PAY-102 ya High" '+
+      'oninput="filterLedgerStatement()" style="width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:8px"></div>'+
+      '</div><div id="ledger-find-msg" style="color:#475569;font-weight:bold;margin-top:8px"></div>';
+
+    table.parentNode.insertBefore(box,table);
+
+    panel.querySelectorAll("button").forEach(function(btn){
+      if(btn.textContent.trim().toLowerCase()==="print statement"){
+        btn.onclick=function(e){
+          e.preventDefault();
+          window.printLedgerStatementNew();
+        };
+      }
+    });
+
+    window.filterLedgerStatement();
+  }
+
+  setup();
+  setInterval(setup,1000);
+  document.addEventListener("click",function(){
+    setTimeout(setup,100);
+    setTimeout(setup,500);
+  },true);
+})();
+  </script>
 </body>
 </html>
