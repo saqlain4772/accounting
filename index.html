@@ -11898,5 +11898,24 @@ document.addEventListener("change",function(e){
 },true);
 })();
   </script>
+  <script>
+(function(){
+function moveDate(){
+ var top=document.getElementById("jv-top-date");
+ if(!top)return;
+ var box=top.parentElement;
+ if(box.id==="jv-date-box")return;
+ var target=null;
+ document.querySelectorAll("p,div").forEach(function(x){
+  if(x.children.length===0&&x.textContent.indexOf("Har line me")>=0)target=x;
+ });
+ if(!target)return;
+ box.id="jv-date-box";
+ box.style.cssText="float:right;margin:0 0 8px 10px;background:#fff;padding:4px";
+ target.parentNode.insertBefore(box,target);
+}
+setInterval(moveDate,900);
+})();
+  </script>
 </body>
 </html>
