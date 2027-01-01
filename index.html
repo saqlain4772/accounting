@@ -11917,5 +11917,32 @@ function moveDate(){
 setInterval(moveDate,900);
 })();
   </script>
+  <script>
+(function(){
+function widen(){
+ var btn=null;
+ document.querySelectorAll("button").forEach(function(b){
+  if(b.textContent.indexOf("Save Journal Entry")>=0)btn=b});
+ if(!btn)return;
+ var el=btn,table=null;
+ for(var i=0;i<6&&el;i++){
+  table=el.querySelector?el.querySelector("table"):null;
+  if(table)break;
+  el=el.parentElement;
+ }
+ if(!table)return;
+ table.style.minWidth="900px";
+ if(table.parentNode)table.parentNode.style.overflowX="auto";
+ table.querySelectorAll("tbody tr").forEach(function(r){
+  var ins=r.querySelectorAll("input");
+  if(ins[1]){ins[1].style.minWidth="190px";ins[1].style.width="190px"}
+  if(ins[2]){ins[2].style.minWidth="100px";ins[2].style.width="100px"}
+  if(ins[3]){ins[3].style.minWidth="75px";ins[3].style.width="75px"}
+  if(ins[4]){ins[4].style.minWidth="75px";ins[4].style.width="75px"}
+ });
+}
+setInterval(widen,900);
+})();
+  </script>
 </body>
 </html>
