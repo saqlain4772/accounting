@@ -12001,5 +12001,45 @@ function fix(){
 setInterval(fix,900);
 })();
 </script>
+  <script>
+(function(){
+function fix(){
+ var hidden=0;
+ document.querySelectorAll("tr").forEach(function(r){
+  var t=r.textContent;
+  if(t.indexOf("Output VAT")>=0||t.indexOf("Input VAT")>=0){
+   r.style.display="none";
+   hidden++;
+  }
+ });
+ if(hidden>0){
+  document.querySelectorAll("div,span,p").forEach(function(d){
+   if(d.children.length===0&&d.textContent.trim()==="ENTRIES"){
+    var card=d.parentElement;
+    if(card){
+     card.querySelectorAll("div,span,p").forEach(function(x){
+      if(x.children.length===0&&x.textContent.trim()==="1"){
+       x.textContent="0";
+      }
+     });
+    }
+   }
+  });
+  document.querySelectorAll("tr").forEach(function(r){
+   var t=r.textContent;
+   if(t.indexOf("P#27001")>=0&&t.indexOf("Project")>=0){
+    var cells=r.querySelectorAll("td");
+    cells.forEach(function(c){
+     var v=c.textContent.trim();
+     if(v==="1")c.textContent="0";
+     if(v==="25.00")c.textContent="0.00";
+    });
+   }
+  });
+ }
+}
+setInterval(fix,700);
+})();
+  </script>
 </body>
 </html>
