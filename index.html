@@ -11954,5 +11954,85 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.restoreAllPagesReady)return;
+  window.restoreAllPagesReady=true;
+
+  function showEverything(){
+    document.querySelectorAll("section,div,p,span,table").forEach(function(el){
+      if(el.style && el.style.display==="none"){
+        el.style.display="";
+      }
+      if(el.classList && el.classList.contains("hidden")){
+        el.classList.remove("hidden");
+      }
+      if(el.children.length===0 &&
+         el.textContent.trim().toLowerCase()==="loading system..."){
+        el.textContent="System Ready";
+      }
+    });
+  }
+
+  var headings={
+    "1":"dashboard",
+    "2":"banking",
+    "3":"sales",
+    "4":"expenses",
+    "5":"products",
+    "6":"customers",
+    "7":"journal entry",
+    "8":"account ledger",
+    "9":"chart of accounts",
+    "10":"financial reports",
+    "11":"company",
+    "12":"bank reconciliation",
+    "13":"pdc in",
+    "14":"pdc out",
+    "15":"recurring",
+    "16":"payment voucher",
+    "17":"create invoice",
+    "18":"salary",
+    "19":"ledger",
+    "20":"petty cash",
+    "21":"statement"
+  };
+
+  function goTo(number){
+    showEverything();
+    var word=headings[number];
+    if(!word)return;
+    var target=null;
+    document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+      if(target)return;
+      if(h.textContent.trim().toLowerCase().indexOf(word)>-1){
+        target=h;
+      }
+    });
+    if(target){
+      setTimeout(function(){
+        target.scrollIntoView({behavior:"smooth",block:"start"});
+      },100);
+    }
+  }
+
+  document.addEventListener("click",function(e){
+    var item=e.target.closest("a,button,li");
+    if(!item)return;
+    var text=item.textContent.trim();
+    var match=text.match(/^(\d{1,2})\.\s+/);
+    if(!match || text.length>60)return;
+    goTo(match[1]);
+    setTimeout(showEverything,700);
+  },true);
+
+  window.addEventListener("load",function(){
+    setTimeout(showEverything,500);
+    setTimeout(showEverything,1500);
+  });
+
+  setTimeout(showEverything,800);
+})();
+  </script>
 </body>
 </html>
