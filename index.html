@@ -11499,5 +11499,97 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    var tbody=document.getElementById("jv-lines");
+    if(!tbody||document.getElementById("jv-analytic-head"))return;
+
+    function analytics(){
+      try{return JSON.parse(localStorage.getItem("qbfull_analytics")||"[]");}
+      catch(e){return [];}
+    }
+    function analyticSelect(){
+      var s=document.createElement("select");
+      s.className="jv-line-analytic";
+      s.style.minWidth="170px";
+      var o=document.createElement("option");
+      o.value="";o.textContent="None";s.appendChild(o);
+      analytics().forEach(function(a){
+        var op=document.createElement("option");
+        op.value=a.name;op.textContent=a.name;s.appendChild(op);
+      });
+      return s;
+    }
+    function vatSelect(){
+      var s=document.createElement("select");
+      s.className="jv-line-vat";
+      s.style.minWidth="130px";
+      ["No VAT","5% Input VAT","5% Output VAT","0% VAT","Exempt"].forEach(function(v){
+        var op=document.createElement("option");
+        op.value=v;op.textContent=v;s.appendChild(op);
+      });
+      return s;
+    }
+    function addCells(row){
+      if(row.querySelector(".jv-line-analytic"))return;
+      var td1=document.createElement("td");
+      td1.appendChild(analyticSelect());
+      row.insertBefore(td1,row.children[3]);
+      var td2=document.createElement("td");
+      td2.appendChild(vatSelect());
+      row.insertBefore(td2,row.children[7]);
+    }
+
+    var head=tbody.closest("table").querySelector("thead tr");
+    var th1=document.createElement("th");
+    th1.id="jv-analytic-head";th1.textContent="Analytical Ac";
+    head.insertBefore(th1,head.children[3]);
+    var th2=document.createElement("th");
+    th2.textContent="VAT";
+    head.insertBefore(th2,head.children[7]);
+
+    tbody.querySelectorAll("tr").forEach(addCells);
+
+    var oldAdd=window.addJVLine;
+    window.addJVLine=function(){
+      oldAdd();
+      var rows=tbody.querySelectorAll("tr");
+      addCells(rows[rows.length-1]);
+    };
+
+    var oldSave=window.saveJVTable;
+    window.saveJVTable=function(){
+      var picked=[];
+      tbody.querySelectorAll("tr").forEach(function(row){
+        picked.push({
+          acc:row.querySelector(".jv-line-acc").value,
+          analytic:row.querySelector(".jv-line-analytic").value,
+          vat:row.querySelector(".jv-line-vat").value,
+          dr:parseFloat(row.querySelector(".jv-line-dr").value)||0,
+          cr:parseFloat(row.querySelector(".jv-line-cr").value)||0
+        });
+      });
+      var before=0;
+      try{before=JSON.parse(localStorage.getItem("qbfull_ledger")||"[]").length;}catch(e){}
+      oldSave();
+      try{
+        var ledger=JSON.parse(localStorage.getItem("qbfull_ledger")||"[]");
+        for(var i=before;i<ledger.length;i++){
+          var line=picked.find(function(l){return l.analytic&&l.acc===ledger[i].dr;})||
+                   picked.find(function(l){return l.analytic&&l.acc===ledger[i].cr;})||
+                   picked.find(function(l){return l.acc===ledger[i].dr;})||
+                   picked.find(function(l){return l.acc===ledger[i].cr;});
+          if(line){
+            if(line.analytic)ledger[i].analytic=line.analytic;
+            ledger[i].vat=line.vat;
+          }
+        }
+        localStorage.setItem("qbfull_ledger",JSON.stringify(ledger));
+      }catch(e){}
+    };
+  },800);
+});
+  </script>
 </body>
 </html>
