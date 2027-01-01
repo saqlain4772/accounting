@@ -8794,5 +8794,129 @@ document.addEventListener("DOMContentLoaded",function(){
   },500);
 })();
   </script>
+  <script>
+(function(){
+  if(window.cashBankOptionReady)return;
+  window.cashBankOptionReady=true;
+
+  var KEY="qbfull_cash_or_bank";
+  var choice=localStorage.getItem(KEY)||"cash";
+
+  function findOurSelect(){
+    var found=null;
+    document.querySelectorAll("select").forEach(function(sel){
+      var text=(sel.innerText||"").toLowerCase();
+      if(!found && (text.indexOf("cash on hand")>-1 || text.indexOf("1010")>-1)){
+        found=sel;
+      }
+    });
+    return found;
+  }
+
+  function setOurAccount(){
+    var sel=findOurSelect();
+    if(!sel)return;
+
+    for(var i=0;i<sel.options.length;i++){
+      var t=sel.options[i].textContent.toLowerCase();
+      var isCash=t.indexOf("1010")>-1 || t.indexOf("cash on hand")>-1;
+      var isBank=t.indexOf("bank")>-1 && !isCash;
+
+      if((choice==="cash" && isCash) || (choice==="bank" && isBank)){
+        if(sel.selectedIndex!==i){
+          sel.selectedIndex=i;
+          sel.dispatchEvent(new Event("change",{bubbles:true}));
+        }
+        return;
+      }
+    }
+
+    if(choice==="bank"){
+      alert("Bank account nahi mila. Pehle Chart of Accounts me Bank account banao, naam me Bank lazmi likho.");
+      choice="cash";
+      localStorage.setItem(KEY,choice);
+      setOurAccount();
+    }
+  }
+
+  function paintButtons(){
+    var cashBtn=document.getElementById("cash-option-btn");
+    var bankBtn=document.getElementById("bank-option-btn");
+    if(!cashBtn || !bankBtn)return;
+
+    cashBtn.style.background=choice==="cash" ? "#16a34a" : "#e2e8f0";
+    cashBtn.style.color=choice==="cash" ? "#ffffff" : "#0f172a";
+    bankBtn.style.background=choice==="bank" ? "#16a34a" : "#e2e8f0";
+    bankBtn.style.color=choice==="bank" ? "#ffffff" : "#0f172a";
+  }
+
+  window.selectCashBank=function(value){
+    choice=value;
+    localStorage.setItem(KEY,choice);
+    paintButtons();
+    setOurAccount();
+  };
+
+  function setup(){
+    document.querySelectorAll("label").forEach(function(label){
+      var text=(label.textContent||"").trim().toLowerCase();
+      var box=label.closest("div");
+
+      if(text.indexOf("cash / bank account number")>-1 ||
+         text.indexOf("cash / bank account name")>-1 ||
+         text.indexOf("cash/bank account number")>-1 ||
+         text.indexOf("cash/bank account name")>-1){
+        if(box)box.style.display="none";
+      }
+
+      if(text.indexOf("doosra account number")>-1){
+        label.textContent="Account Number - Jis Ko Diya / Jis Se Liya";
+      }
+
+      if(text.indexOf("doosra account name")>-1){
+        label.textContent="Account Name - Jis Ko Diya / Jis Se Liya";
+      }
+    });
+
+    if(document.getElementById("cash-bank-option"))return;
+
+    var target=null;
+    document.querySelectorAll("label").forEach(function(label){
+      var text=(label.textContent||"").toLowerCase();
+      if(!target && text.indexOf("jis ko diya")>-1){
+        target=label.closest("div");
+      }
+    });
+    if(!target || !target.parentNode)return;
+
+    var panel=document.createElement("div");
+    panel.id="cash-bank-option";
+    panel.style.margin="14px 0";
+    panel.innerHTML=
+      '<label style="font-weight:bold;display:block;margin-bottom:8px">Paisa Cash Se Ya Bank Se?</label>'+
+      '<div style="display:flex;gap:10px">'+
+      '<button type="button" id="cash-option-btn" onclick="selectCashBank(\'cash\')" '+
+      'style="flex:1;padding:14px;border:none;border-radius:10px;font-size:17px;font-weight:bold">Cash</button>'+
+      '<button type="button" id="bank-option-btn" onclick="selectCashBank(\'bank\')" '+
+      'style="flex:1;padding:14px;border:none;border-radius:10px;font-size:17px;font-weight:bold">Bank</button>'+
+      '</div>';
+
+    target.parentNode.insertBefore(panel,target);
+    paintButtons();
+    setOurAccount();
+  }
+
+  setup();
+  setInterval(function(){
+    setup();
+    paintButtons();
+  },1000);
+
+  document.addEventListener("click",function(){
+    setTimeout(setup,100);
+    setTimeout(setup,500);
+  },true);
+})();
+  </script>
 </body>
 </html>
