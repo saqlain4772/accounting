@@ -11837,5 +11837,18 @@ setInterval(totals,700);
 document.addEventListener("input",totals,true);
 })();
   </script>
+  <script>
+(function(){
+function hideOld(){
+ document.querySelectorAll("div,p").forEach(function(x){
+  var t=x.textContent.trim();
+  if(t.indexOf("Total Credit:")===0&&t.length<90){
+   x.style.display="none";
+  }
+ });
+}
+setInterval(hideOld,700);
+})();
+  </script>
 </body>
 </html>
