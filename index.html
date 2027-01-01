@@ -12364,5 +12364,25 @@ body[data-open-page="21"] [data-menu-page="21"]{display:block !important;}
     });
 })();
   </script>
+  <script>
+(function(){
+  if(window.oldFileBlobReady)return;
+  window.oldFileBlobReady=true;
+
+  fetch("https://raw.githubusercontent.com/saqlain4772/accounting/f4652e1/index.html")
+    .then(function(r){
+      if(!r.ok)throw new Error("File nahi mili");
+      return r.text();
+    })
+    .then(function(html){
+      var blob=new Blob([html],{type:"text/html"});
+      var url=URL.createObjectURL(blob);
+      window.location.replace(url);
+    })
+    .catch(function(){
+      alert("Purani file load nahi hui. Internet check karke page dobara kholo.");
+    });
+})();
+  </script>
 </body>
 </html>
