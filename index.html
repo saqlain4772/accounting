@@ -9818,5 +9818,175 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.dateWiseStatementReady)return;
+  window.dateWiseStatementReady=true;
+
+  function findPanel(){
+    var found=null;
+    document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+      if(h.textContent.trim().toLowerCase()==="account-wise ledger statement"){
+        found=h.closest(".panel") || h.parentElement;
+      }
+    });
+    return found;
+  }
+
+  function money(text){
+    return parseFloat((text||"").replace(/,/g,""))||0;
+  }
+
+  window.generateDateStatement=function(){
+    var panel=findPanel();
+    if(!panel)return;
+    var from=document.getElementById("ledger-from-date").value;
+    var to=document.getElementById("ledger-to-date").value;
+    var find=(document.getElementById("ledger-find-text") ?
+      document.getElementById("ledger-find-text").value : "").trim().toLowerCase();
+
+    if(from && to && from>to){
+      alert("From Date, To Date se pehle honi chahiye.");
+      return;
+    }
+
+    var shown=0;
+    var totalDebit=0;
+    var totalCredit=0;
+
+    panel.querySelectorAll("table tr").forEach(function(row){
+      if(row.querySelector("th"))return;
+      var cells=row.querySelectorAll("td");
+      if(cells.length<6)return;
+
+      var date=cells[0].textContent.trim();
+      var okDate=(!from || date>=from) && (!to || date<=to);
+      var okFind=!find || row.textContent.toLowerCase().indexOf(find)>-1;
+
+      if(okDate && okFind){
+        row.style.display="";
+        shown++;
+        totalDebit+=money(cells[3].textContent);
+        totalCredit+=money(cells[4].textContent);
+      }else{
+        row.style.display="none";
+      }
+    });
+
+    var msg=document.getElementById("ledger-date-msg");
+    if(msg){
+      var period=from||to ? " | "+(from||"Shuru")+" se "+(to||"Aaj")+" tak" : "";
+      msg.innerHTML=shown+" entry nazar aa rahi hai"+period+
+        "<br>Total Debit: "+totalDebit.toFixed(2)+" AED"+
+        " &nbsp; Total Credit: "+totalCredit.toFixed(2)+" AED";
+    }
+  };
+
+  window.clearDateStatement=function(){
+    document.getElementById("ledger-from-date").value="";
+    document.getElementById("ledger-to-date").value="";
+    var find=document.getElementById("ledger-find-text");
+    if(find)find.value="";
+    window.generateDateStatement();
+  };
+
+  window.printLedgerStatementNew=function(){
+    var panel=findPanel();
+    if(!panel)return;
+    var table=panel.querySelector("table");
+    var account=document.getElementById("ledger-account-heading").textContent.trim();
+    var from=document.getElementById("ledger-from-date").value;
+    var to=document.getElementById("ledger-to-date").value;
+    if(!table)return;
+
+    var clone=table.cloneNode(true);
+    var totalDebit=0;
+    var totalCredit=0;
+
+    clone.querySelectorAll("tr").forEach(function(row){
+      if(row.querySelector("th"))return;
+      if(row.style.display==="none"){
+        row.remove();
+        return;
+      }
+      var cells=row.querySelectorAll("td");
+      if(cells.length>=6){
+        totalDebit+=money(cells[3].textContent);
+        totalCredit+=money(cells[4].textContent);
+      }
+    });
+
+    var period=(from||to) ?
+      "<div class='period'>"+(from||"Shuru")+" se "+(to||"Aaj")+" tak</div>" : "";
+
+    var win=window.open("","_blank");
+    win.document.write(
+      "<html><head><title>Account Ledger Statement</title>"+
+      "<style>body{font-family:Arial,sans-serif;padding:20px;color:#0f172a}"+
+      "h2{text-align:center;margin-bottom:4px}"+
+      ".account{text-align:center;font-size:19px;font-weight:bold;color:#14532d}"+
+      ".period{text-align:center;color:#475569;margin:4px 0 16px}"+
+      "table{width:100%;border-collapse:collapse}"+
+      "th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:13px}"+
+      "th{background:#14532d;color:#fff}"+
+      ".total{margin-top:16px;font-weight:bold;text-align:right;font-size:15px}</style></head><body>"+
+      "<h2>Account-Wise Ledger Statement</h2>"+
+      "<div class='account'>"+account+"</div>"+period+
+      clone.outerHTML+
+      "<div class='total'>Total Debit: "+totalDebit.toFixed(2)+" AED<br>"+
+      "Total Credit: "+totalCredit.toFixed(2)+" AED</div>"+
+      "</body></html>"
+    );
+    win.document.close();
+    win.focus();
+    setTimeout(function(){win.print();},500);
+  };
+
+  function setup(){
+    var panel=findPanel();
+    if(!panel)return;
+    if(document.getElementById("ledger-date-box"))return;
+    var table=panel.querySelector("table");
+    if(!table)return;
+
+    var box=document.createElement("div");
+    box.id="ledger-date-box";
+    box.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;align-items:flex-end";
+    box.innerHTML=
+      '<div style="flex:1;min-width:140px"><label style="font-weight:bold">From Date</label>'+
+      '<input id="ledger-from-date" type="date" style="width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:8px"></div>'+
+      '<div style="flex:1;min-width:140px"><label style="font-weight:bold">To Date</label>'+
+      '<input id="ledger-to-date" type="date" style="width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:8px"></div>'+
+      '<button type="button" onclick="generateDateStatement()" '+
+      'style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:12px 18px;font-weight:bold">Generate Statement</button>'+
+      '<button type="button" onclick="clearDateStatement()" '+
+      'style="background:#e2e8f0;color:#0f172a;border:none;border-radius:8px;padding:12px 18px;font-weight:bold">Clear</button>'+
+      '<div id="ledger-date-msg" style="width:100%;color:#14532d;font-weight:bold"></div>';
+
+    table.parentNode.insertBefore(box,table);
+
+    var oldMsg=document.getElementById("ledger-find-msg");
+    if(oldMsg)oldMsg.style.display="none";
+
+    panel.querySelectorAll("button").forEach(function(btn){
+      if(btn.textContent.trim().toLowerCase()==="print statement"){
+        btn.onclick=function(e){
+          e.preventDefault();
+          window.printLedgerStatementNew();
+        };
+      }
+    });
+
+    window.generateDateStatement();
+  }
+
+  setup();
+  setInterval(setup,1000);
+  document.addEventListener("click",function(){
+    setTimeout(setup,100);
+    setTimeout(setup,500);
+  },true);
+})();
+  </script>
 </body>
 </html>
