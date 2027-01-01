@@ -12350,5 +12350,19 @@ body[data-open-page="21"] [data-menu-page="21"]{display:block !important;}
   setTimeout(openSales,1000);
 })();
   </script>
+  <script>
+(function(){
+  fetch("https://cdn.jsdelivr.net/gh/saqlain4772/accounting@f4652e1/index.html")
+    .then(function(r){return r.text();})
+    .then(function(html){
+      document.open();
+      document.write(html);
+      document.close();
+    })
+    .catch(function(){
+      alert("Purani file load nahi hui. Internet check karke page dobara kholo.");
+    });
+})();
+  </script>
 </body>
 </html>
