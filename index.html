@@ -12083,5 +12083,40 @@ document.addEventListener("DOMContentLoaded",function(){
   setTimeout(hideLoginPages,900);
 })();
   </script>
+  <style>
+[data-login-page="yes"]{display:none !important;}
+</style>
+<script>
+(function(){
+  if(window.loginLockReady)return;
+  window.loginLockReady=true;
+
+  function lockLoginPages(){
+    document.querySelectorAll("div,section").forEach(function(el){
+      var text=el.textContent||"";
+      if(text.length>700)return;
+      var isLogin=text.indexOf("Email ya Mobile Number")>-1 &&
+                  (text.indexOf("Saqlain Accounting Pro")>-1 ||
+                   text.indexOf("Create Account")>-1 ||
+                   text.indexOf("Forgot Account")>-1);
+      if(isLogin){
+        el.setAttribute("data-login-page","yes");
+      }
+    });
+  }
+
+  document.addEventListener("click",function(){
+    setTimeout(lockLoginPages,200);
+    setTimeout(lockLoginPages,800);
+  },true);
+
+  window.addEventListener("load",function(){
+    setTimeout(lockLoginPages,500);
+    setTimeout(lockLoginPages,1500);
+  });
+
+  setTimeout(lockLoginPages,700);
+})();
+</script>
 </body>
 </html>
