@@ -11336,5 +11336,168 @@ document.addEventListener("DOMContentLoaded",function(){
   setInterval(setup,1000);
 })();
   </script>
+  <script>
+(function(){
+  if(window.journalVouchersShowReady)return;
+  window.journalVouchersShowReady=true;
+
+  var editingIndex=-1;
+
+  function getVouchers(){
+    try{return JSON.parse(localStorage.getItem("qbfull_journal_vouchers")||"[]");}
+    catch(e){return [];}
+  }
+
+  function findVouchersTable(){
+    var table=null;
+    document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+      if(h.textContent.trim().toLowerCase().indexOf("journal vouchers")>-1){
+        var panel=h.closest(".panel") || h.parentElement;
+        if(panel)table=panel.querySelector("table");
+      }
+    });
+    return table;
+  }
+
+  window.printJournalVoucher=function(index){
+    var v=getVouchers()[index];
+    if(!v)return;
+    var lines=(v.lines||[]).map(function(l){
+      return "<tr><td>"+l.date+"</td><td>"+l.account+"</td><td>"+l.description+"</td>"+
+        "<td class='num'>"+(l.debit?Number(l.debit).toFixed(2):"-")+"</td>"+
+        "<td class='num'>"+(l.credit?Number(l.credit).toFixed(2):"-")+"</td></tr>";
+    }).join("");
+
+    var win=window.open("","_blank");
+    win.document.write(
+      "<html><head><title>"+v.ref+"</title>"+
+      "<style>body{font-family:Arial,sans-serif;padding:22px;color:#0f172a}"+
+      ".company{text-align:center;font-size:21px;font-weight:bold;color:#14532d}"+
+      "h2{text-align:center;margin:6px 0}.sub{text-align:center;color:#475569;margin-bottom:16px}"+
+      "table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:8px;font-size:13px;text-align:left}"+
+      "th{background:#14532d;color:#fff}.num{text-align:right}"+
+      ".total{margin-top:14px;font-weight:bold;text-align:right}</style></head><body>"+
+      "<div class='company'>AL MADINA TRADING LLC</div>"+
+      "<h2>Journal Voucher</h2>"+
+      "<div class='sub'>"+v.ref+" &nbsp; Date: "+v.date+"<br>Memo: "+v.memo+"</div>"+
+      "<table><tr><th>Date</th><th>Account</th><th>Description</th><th>Debit</th><th>Credit</th></tr>"+
+      lines+"</table>"+
+      "<div class='total'>Amount: "+Number(v.amount).toFixed(2)+" AED</div>"+
+      "</body></html>"
+    );
+    win.document.close();
+    win.focus();
+    setTimeout(function(){win.print();},500);
+  };
+
+  window.editJournalVoucher=function(index){
+    var v=getVouchers()[index];
+    if(!v || !v.lines)return;
+    editingIndex=index;
+    var tbody=document.getElementById("journal-exact-body");
+    if(!tbody)return;
+    tbody.innerHTML="";
+    v.lines.forEach(function(l){
+      window.addJournalExactLine(l.date,l.account,l.description,l.debit,l.credit);
+    });
+    window.scrollTo({top:0,behavior:"smooth"});
+    alert(v.ref+" edit ke liye upar aa gaya hai. Badal kar Save Journal Entry dabao, wohi entry update hogi.");
+  };
+
+  window.deleteJournalVoucherNew=function(index){
+    var vouchers=getVouchers();
+    if(!confirm(vouchers[index].ref+" delete kar doon?"))return;
+    vouchers.splice(index,1);
+    localStorage.setItem("qbfull_journal_vouchers",JSON.stringify(vouchers));
+    renderVouchers(true);
+  };
+
+  function renderVouchers(force){
+    var table=findVouchersTable();
+    if(!table)return;
+    var tbody=table.querySelector("tbody") || table;
+    var vouchers=getVouchers();
+
+    var existingRefs=[];
+    tbody.querySelectorAll("tr").forEach(function(row){
+      var cells=row.querySelectorAll("td");
+      if(cells.length)existingRefs.push(cells[0].textContent.trim());
+    });
+
+    if(force){
+      tbody.querySelectorAll("tr").forEach(function(row){
+        if(!row.querySelector("th"))row.remove();
+      });
+      existingRefs=[];
+    }
+
+    vouchers.forEach(function(v,index){
+      if(existingRefs.indexOf(v.ref)>-1)return;
+      var tr=document.createElement("tr");
+      tr.className="journal-voucher-row";
+      tr.innerHTML=
+        "<td>"+v.ref+"</td><td>"+v.date+"</td><td>"+v.memo+"</td>"+
+        "<td>"+v.debitAccount+"</td><td>"+v.creditAccount+"</td>"+
+        "<td>"+Number(v.amount).toFixed(2)+"</td>"+
+        "<td>"+
+        "<button type='button' style='background:#2563eb;color:#fff;border:none;border-radius:6px;padding:7px 10px;font-weight:bold;margin-bottom:4px' onclick='printJournalVoucher("+index+")'>Print</button> "+
+        "<button type='button' style='background:#f59e0b;color:#fff;border:none;border-radius:6px;padding:7px 10px;font-weight:bold;margin-bottom:4px' onclick='editJournalVoucher("+index+")'>Edit</button> "+
+        "<button type='button' class='btn-red' onclick='deleteJournalVoucherNew("+index+")'>Delete</button>"+
+        "</td>";
+      tbody.appendChild(tr);
+    });
+  }
+
+  var oldSave=window.saveJournalExact;
+  window.saveJournalExact=function(){
+    var before=getVouchers().length;
+    if(oldSave)oldSave();
+
+    if(editingIndex>-1){
+      var vouchers=getVouchers();
+      if(vouchers.length>before){
+        var updated=vouchers.pop();
+        updated.ref=vouchers[editingIndex].ref;
+        vouchers[editingIndex]=updated;
+        localStorage.setItem("qbfull_journal_vouchers",JSON.stringify(vouchers));
+        editingIndex=-1;
+      }
+    }
+    setTimeout(function(){renderVouchers(true);},200);
+  };
+
+  function setupFind(){
+    document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+      if(h.textContent.trim().toLowerCase()!=="journal entry find")return;
+      var panel=h.closest(".panel") || h.parentElement;
+      if(!panel || panel.dataset.findReady)return;
+      panel.dataset.findReady="yes";
+      var input=panel.querySelector("input");
+      if(!input)return;
+      input.addEventListener("input",function(){
+        var search=input.value.trim().toLowerCase();
+        var table=findVouchersTable();
+        if(!table)return;
+        table.querySelectorAll("tr").forEach(function(row){
+          if(row.querySelector("th"))return;
+          row.style.display=(!search || row.textContent.toLowerCase().indexOf(search)>-1) ? "" : "none";
+        });
+      });
+    });
+  }
+
+  renderVouchers(false);
+  setupFind();
+  setInterval(function(){
+    renderVouchers(false);
+    setupFind();
+  },1000);
+
+  document.addEventListener("click",function(){
+    setTimeout(function(){renderVouchers(false);},300);
+    setTimeout(function(){renderVouchers(false);},800);
+  },true);
+})();
+  </script>
 </body>
 </html>
