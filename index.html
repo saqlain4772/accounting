@@ -11065,5 +11065,276 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.journalExactFormatReady)return;
+  window.journalExactFormatReady=true;
+
+  function findPanel(){
+    var found=null;
+    document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+      if(h.textContent.trim().toLowerCase()==="journal entry"){
+        found=h.closest(".panel") || h.parentElement;
+      }
+    });
+    return found;
+  }
+
+  function collectAccounts(){
+    var map={};
+    function add(number,name){
+      number=String(number||"").trim();
+      name=String(name||"").trim().replace(/^-\s*/,"");
+      if(/^\d+$/.test(number) && name)map[number]=number+" - "+name;
+    }
+    add("1000","Cash On Hand");
+    add("1100","Accounts Receivable");
+    add("1101","Petty Cash");
+    add("2010","Accounts Payable");
+    add("2200","VAT Output Payable");
+    add("4010","Sales Revenue");
+    add("5100","Rent & Utilities");
+    document.querySelectorAll("select option").forEach(function(opt){
+      var m=opt.textContent.trim().match(/^(\d+)\s*-\s*(.+)$/);
+      if(m)add(m[1],m[2]);
+    });
+    document.querySelectorAll("table tr").forEach(function(row){
+      var cells=row.querySelectorAll("td");
+      if(cells.length>=2 && /^\d+$/.test(cells[0].textContent.trim())){
+        add(cells[0].textContent.trim(),cells[1].textContent.trim());
+      }
+    });
+    function walk(obj){
+      if(!obj || typeof obj!=="object")return;
+      if(Array.isArray(obj)){obj.forEach(walk);return;}
+      var number=obj.code||obj.accountNumber||obj.accountCode||obj.number;
+      var name=obj.name||obj.accountName;
+      if(number && name)add(number,name);
+      Object.keys(obj).forEach(function(k){walk(obj[k]);});
+    }
+    for(var i=0;i<localStorage.length;i++){
+      try{walk(JSON.parse(localStorage.getItem(localStorage.key(i))));}catch(e){}
+    }
+    return Object.keys(map).sort(function(a,b){return Number(a)-Number(b);})
+      .map(function(k){return map[k];});
+  }
+
+  function renumber(){
+    document.querySelectorAll("#journal-exact-body tr").forEach(function(row,index){
+      row.querySelector(".je-sr").textContent=index+1;
+    });
+  }
+
+  window.updateJournalExactTotals=function(){
+    var totalDebit=0,totalCredit=0;
+    document.querySelectorAll("#journal-exact-body tr").forEach(function(row){
+      totalDebit+=parseFloat(row.querySelector(".je-debit").value)||0;
+      totalCredit+=parseFloat(row.querySelector(".je-credit").value)||0;
+    });
+    var diff=totalDebit-totalCredit;
+    var values={
+      "total debit":totalDebit,
+      "total credit":totalCredit,
+      "difference":diff
+    };
+    var panel=findPanel();
+    if(panel){
+      panel.querySelectorAll("*").forEach(function(el){
+        if(el.children.length)return;
+        var text=el.textContent.trim().toLowerCase();
+        if(values[text]!==undefined && el.nextElementSibling){
+          el.nextElementSibling.textContent=values[text].toFixed(2);
+        }
+      });
+    }
+    return {debit:totalDebit,credit:totalCredit,difference:diff};
+  };
+
+  window.addJournalExactLine=function(date,account,description,debit,credit){
+    var tbody=document.getElementById("journal-exact-body");
+    if(!tbody)return;
+    var tr=document.createElement("tr");
+    tr.innerHTML=
+      '<td class="je-sr" style="text-align:center;font-weight:bold"></td>'+
+      '<td><input class="je-date" type="date" value="'+(date||new Date().toISOString().slice(0,10))+'"></td>'+
+      '<td><input class="je-account" type="text" list="journal-exact-accounts" value="'+(account||"")+'" placeholder="Cash / Bank / Account"></td>'+
+      '<td><input class="je-description" type="text" value="'+(description||"")+'" placeholder="Description likho"></td>'+
+      '<td><input class="je-debit" type="number" step="0.01" value="'+(debit||0)+'" oninput="updateJournalExactTotals()"></td>'+
+      '<td><input class="je-credit" type="number" step="0.01" value="'+(credit||0)+'" oninput="updateJournalExactTotals()"></td>'+
+      '<td><button type="button" class="btn-red" onclick="this.closest(\'tr\').remove();window.renumberJournalExact()">Delete</button></td>';
+    tbody.appendChild(tr);
+    renumber();
+    window.updateJournalExactTotals();
+  };
+
+  window.renumberJournalExact=function(){
+    renumber();
+    window.updateJournalExactTotals();
+  };
+
+  window.clearJournalExact=function(){
+    var tbody=document.getElementById("journal-exact-body");
+    if(tbody)tbody.innerHTML="";
+    window.addJournalExactLine();
+    window.addJournalExactLine();
+  };
+
+  function renderSaved(){
+    var heading=null;
+    document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+      if(h.textContent.trim().toLowerCase()==="saved journal entries")heading=h;
+    });
+    if(!heading)return;
+
+    var old=document.getElementById("saved-journal-exact");
+    if(old)old.remove();
+
+    var vouchers=[];
+    try{vouchers=JSON.parse(localStorage.getItem("qbfull_journal_vouchers")||"[]");}catch(e){}
+
+    var box=document.createElement("div");
+    box.id="saved-journal-exact";
+    if(!vouchers.length){
+      box.innerHTML="<p>Abhi koi journal entry save nahi hai.</p>";
+    }else{
+      box.innerHTML=
+        "<table><thead><tr><th>Ref #</th><th>Date</th><th>Description</th>"+
+        "<th>Debit Account</th><th>Credit Account</th><th>Amount</th><th>Action</th></tr></thead><tbody>"+
+        vouchers.map(function(v,index){
+          return "<tr><td>"+v.ref+"</td><td>"+v.date+"</td><td>"+v.memo+"</td>"+
+            "<td>"+v.debitAccount+"</td><td>"+v.creditAccount+"</td>"+
+            "<td>"+Number(v.amount).toFixed(2)+"</td>"+
+            "<td><button type='button' class='btn-red' onclick='deleteJournalExact("+index+")'>Delete</button></td></tr>";
+        }).join("")+"</tbody></table>";
+    }
+    heading.parentNode.insertBefore(box,heading.nextSibling);
+
+    var next=box.nextElementSibling;
+    if(next && next.textContent.indexOf("Abhi koi journal entry")>-1){
+      next.style.display="none";
+    }
+  }
+
+  window.deleteJournalExact=function(index){
+    if(!confirm("Ye journal entry delete kar doon?"))return;
+    var vouchers=[];
+    try{vouchers=JSON.parse(localStorage.getItem("qbfull_journal_vouchers")||"[]");}catch(e){}
+    vouchers.splice(index,1);
+    localStorage.setItem("qbfull_journal_vouchers",JSON.stringify(vouchers));
+    renderSaved();
+  };
+
+  window.saveJournalExact=function(){
+    var totals=window.updateJournalExactTotals();
+    var lines=[];
+    document.querySelectorAll("#journal-exact-body tr").forEach(function(row){
+      var date=row.querySelector(".je-date").value;
+      var account=row.querySelector(".je-account").value.trim();
+      var description=row.querySelector(".je-description").value.trim();
+      var debit=parseFloat(row.querySelector(".je-debit").value)||0;
+      var credit=parseFloat(row.querySelector(".je-credit").value)||0;
+      if(account && (debit || credit)){
+        lines.push({date:date,account:account,description:description,debit:debit,credit:credit});
+      }
+    });
+
+    if(lines.length<2){
+      alert("Kam se kam do lines honi chahiye, ek Debit aur ek Credit.");
+      return;
+    }
+    if(Math.abs(totals.difference)>0.01 || totals.debit===0){
+      alert("Total Debit aur Total Credit barabar nahi hai. Difference zero karo, phir Save karo.");
+      return;
+    }
+
+    var vouchers=[];
+    try{vouchers=JSON.parse(localStorage.getItem("qbfull_journal_vouchers")||"[]");}catch(e){}
+    var ref="JV-"+(101+vouchers.length);
+    vouchers.push({
+      ref:ref,
+      date:lines[0].date,
+      memo:lines.map(function(l){return l.description;}).filter(Boolean).join(" | ")||"Journal Entry",
+      debitAccount:lines.filter(function(l){return l.debit>0;}).map(function(l){return l.account;}).join(", "),
+      creditAccount:lines.filter(function(l){return l.credit>0;}).map(function(l){return l.account;}).join(", "),
+      amount:totals.debit,
+      lines:lines
+    });
+    localStorage.setItem("qbfull_journal_vouchers",JSON.stringify(vouchers));
+    alert(ref+" save ho gaya hai.");
+    window.clearJournalExact();
+    renderSaved();
+  };
+
+  function setup(){
+    var panel=findPanel();
+    if(!panel)return;
+
+    ["journal-lines-new","journal-lines-same"].forEach(function(id){
+      var old=document.getElementById(id);
+      if(old){
+        var parent=old.parentElement;
+        if(parent && parent!==panel)parent.remove();
+        else old.remove();
+      }
+    });
+
+    if(document.getElementById("journal-exact-table")){
+      renderSaved();
+      return;
+    }
+
+    var addBtn=null;
+    panel.querySelectorAll("button").forEach(function(btn){
+      if(btn.textContent.trim().toLowerCase().indexOf("add line")>-1)addBtn=btn;
+    });
+
+    var accounts=collectAccounts();
+    var box=document.createElement("div");
+    box.innerHTML=
+      '<p>Har line me Date, Account, Description, Debit ya Credit likho.</p>'+
+      '<datalist id="journal-exact-accounts">'+
+      accounts.map(function(a){return '<option value="'+a.replace(/"/g,"&quot;")+'">';}).join("")+
+      '</datalist>'+
+      '<div style="overflow-x:auto"><table id="journal-exact-table">'+
+      '<thead><tr><th>Sr No</th><th>Date</th><th>Account</th><th>Description</th>'+
+      '<th>Debit</th><th>Credit</th><th>Action</th></tr></thead>'+
+      '<tbody id="journal-exact-body"></tbody></table></div>';
+
+    if(addBtn && addBtn.parentNode){
+      addBtn.parentNode.insertBefore(box,addBtn);
+    }else{
+      panel.appendChild(box);
+    }
+
+    window.addJournalExactLine();
+    window.addJournalExactLine();
+    renderSaved();
+  }
+
+  document.addEventListener("click",function(e){
+    var btn=e.target.closest("button");
+    if(!btn)return;
+    var panel=findPanel();
+    if(!panel || !panel.contains(btn))return;
+    var text=btn.textContent.trim().toLowerCase();
+
+    if(text.indexOf("add line")>-1){
+      e.preventDefault();e.stopPropagation();
+      setup();window.addJournalExactLine();return false;
+    }
+    if(text.indexOf("save journal")>-1){
+      e.preventDefault();e.stopPropagation();
+      setup();window.saveJournalExact();return false;
+    }
+    if(text.indexOf("clear lines")>-1){
+      e.preventDefault();e.stopPropagation();
+      setup();window.clearJournalExact();return false;
+    }
+  },true);
+
+  setup();
+  setInterval(setup,1000);
+})();
+  </script>
 </body>
 </html>
