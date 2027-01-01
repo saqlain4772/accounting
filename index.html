@@ -10967,5 +10967,68 @@ document.addEventListener("DOMContentLoaded",function(){
   };
 })();
   </script>
+  <script>
+(function(){
+  if(window.printButtonFixReady)return;
+  window.printButtonFixReady=true;
+
+  function bindPrintButtons(){
+    var btn=document.getElementById("statement-print-btn");
+    if(btn){
+      btn.onclick=function(e){
+        e.preventDefault();
+        if(window.printGeneratedStatement)window.printGeneratedStatement();
+      };
+    }
+
+    document.querySelectorAll("button").forEach(function(b){
+      var text=b.textContent.trim().toLowerCase();
+      if(text==="print statement"){
+        b.onclick=function(e){
+          e.preventDefault();
+          if(window.printGeneratedStatement)window.printGeneratedStatement();
+        };
+      }
+    });
+  }
+
+  bindPrintButtons();
+  setInterval(bindPrintButtons,500);
+
+  document.addEventListener("click",function(e){
+    var btn=e.target.closest("button");
+    if(!btn)return;
+    var text=btn.textContent.trim().toLowerCase();
+    if(text==="generate statement"){
+      setTimeout(bindPrintButtons,100);
+      setTimeout(function(){
+        var from=document.getElementById("ledger-from-date");
+        var to=document.getElementById("ledger-to-date");
+        var panel=null;
+        document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+          if(h.textContent.trim().toLowerCase()==="account-wise ledger statement"){
+            panel=h.closest(".panel") || h.parentElement;
+          }
+        });
+        if(!panel || !from || !to)return;
+        var hasRealEntry=false;
+        panel.querySelectorAll("table tr").forEach(function(row){
+          var cells=row.querySelectorAll("td");
+          if(cells.length>=6 && /^\d{4}-\d{2}-\d{2}$/.test(cells[0].textContent.trim()) &&
+             cells[1].textContent.trim().indexOf("BAL-")!==0){
+            hasRealEntry=true;
+          }
+        });
+        if(!hasRealEntry && from.value && from.value===to.value){
+          var msg=document.getElementById("ledger-date-msg");
+          if(msg){
+            msg.innerHTML+=" <br><span style='color:#b45309'>Note: Sirf ek din ki date select hai. Complete statement ke liye Clear dabao ya date barhao, phir Generate aur Print dabao.</span>";
+          }
+        }
+      },600);
+    }
+  },true);
+})();
+  </script>
 </body>
 </html>
