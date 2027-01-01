@@ -12515,5 +12515,50 @@ function addButton(){
 setInterval(addButton,1000);
 })();
 </script>
+  <script>
+(function(){
+function getSetting(){
+ return localStorage.getItem("cashAccountSetting")||"1000 - Cash On Hand";
+}
+function addSettings(){
+ if(document.getElementById("cash-setting-box"))return;
+ var box=document.createElement("div");
+ box.id="cash-setting-box";
+ box.style.cssText="background:#ecfdf5;border:1px solid #065f46;padding:12px;margin:10px;border-radius:8px;font-family:Arial";
+ box.innerHTML="<b>Settings: Paisa Aaye / Jaye Account</b><br>"+
+ "<select id='cash-setting-select' style='padding:10px;margin-top:8px;width:100%'>"+
+ "<option>1000 - Cash On Hand</option>"+
+ "<option>1010 - Bank Account</option>"+
+ "</select>"+
+ "<div style='margin-top:6px'>Receive Payment aur payment dono isi account se honge.</div>";
+ document.body.insertBefore(box,document.body.firstChild);
+ var sel=document.getElementById("cash-setting-select");
+ sel.value=getSetting();
+ sel.onchange=function(){
+  localStorage.setItem("cashAccountSetting",sel.value);
+  alert("Setting save ho gayi: "+sel.value);
+ };
+}
+function applySetting(){
+ var wanted=getSetting();
+ document.querySelectorAll("select").forEach(function(s){
+  if(s.id==="cash-setting-select")return;
+  var txt=s.textContent;
+  if(txt.indexOf("Cash")>=0&&txt.indexOf("Bank")>=0){
+   for(var i=0;i<s.options.length;i++){
+    if(s.options[i].text.indexOf(wanted.split(" - ")[1])>=0){
+     if(s.selectedIndex!==i){
+      s.selectedIndex=i;
+      s.dispatchEvent(new Event("change",{bubbles:true}));
+     }
+     break;
+    }
+   }
+  }
+ });
+}
+setInterval(function(){addSettings();applySetting()},900);
+})();
+  </script>
 </body>
 </html>
