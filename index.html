@@ -11591,5 +11591,82 @@ document.addEventListener("DOMContentLoaded",function(){
   },800);
 });
   </script>
+  <script>
+(function(){
+  function analytics(){
+    var out=[];
+    try{
+      JSON.parse(localStorage.getItem("qbfull_analytics")||"[]").forEach(function(a){
+        if(a&&a.name)out.push(a.name);
+      });
+    }catch(e){}
+    if(!out.length){
+      for(var i=0;i<localStorage.length;i++){
+        try{
+          var v=JSON.parse(localStorage.getItem(localStorage.key(i))||"null");
+          (function walk(x){
+            if(!x||typeof x!=="object")return;
+            if(x.name&&String(x.name).indexOf("P#")===0&&out.indexOf(x.name)<0)out.push(x.name);
+            Object.keys(x).forEach(function(k){walk(x[k]);});
+          })(v);
+        }catch(e){}
+      }
+    }
+    return out;
+  }
+  function makeSelect(cls,items){
+    var s=document.createElement("select");
+    s.className=cls;s.style.minWidth="150px";
+    items.forEach(function(v){
+      var o=document.createElement("option");
+      o.value=v[0];o.textContent=v[1];s.appendChild(o);
+    });
+    return s;
+  }
+  function enhance(){
+    document.querySelectorAll("table").forEach(function(table){
+      var heads=[].map.call(table.querySelectorAll("th"),function(h){return h.textContent.trim();});
+      if(heads.indexOf("Account")<0||heads.indexOf("Debit")<0||heads.indexOf("Credit")<0)return;
+      if(heads.indexOf("Analytical Ac")>=0)return;
+      var headRow=table.querySelector("thead tr")||table.querySelector("tr");
+      if(!headRow)return;
+      var th1=document.createElement("th");th1.textContent="Analytical Ac";
+      headRow.insertBefore(th1,headRow.children[3]);
+      var th2=document.createElement("th");th2.textContent="VAT";
+      headRow.insertBefore(th2,headRow.children[7]);
+      table.querySelectorAll("tbody tr").forEach(function(row){
+        if(row.querySelector(".jv-line-analytic"))return;
+        var td1=document.createElement("td");
+        td1.appendChild(makeSelect("jv-line-analytic",[["","None"]].concat(analytics().map(function(n){return [n,n];}))));
+        row.insertBefore(td1,row.children[3]);
+        var td2=document.createElement("td");
+        td2.appendChild(makeSelect("jv-line-vat",["No VAT","5% Input VAT","5% Output VAT","0% VAT","Exempt"].map(function(v){return [v,v];})));
+        row.insertBefore(td2,row.children[7]);
+      });
+    });
+  }
+  setInterval(enhance,500);
+  document.addEventListener("click",function(e){
+    if(e.target.textContent&&e.target.textContent.indexOf("Save Journal Entry")>=0){
+      var picked=[].map.call(document.querySelectorAll(".jv-line-analytic"),function(s,i){
+        return {analytic:s.value,vat:document.querySelectorAll(".jv-line-vat")[i].value};
+      });
+      var before=0;
+      try{before=JSON.parse(localStorage.getItem("qbfull_ledger")||"[]").length;}catch(err){}
+      setTimeout(function(){
+        try{
+          var ledger=JSON.parse(localStorage.getItem("qbfull_ledger")||"[]");
+          var chosen=picked.find(function(p){return p.analytic;})||picked[0];
+          for(var i=before;i<ledger.length;i++){
+            if(chosen&&chosen.analytic)ledger[i].analytic=chosen.analytic;
+            if(chosen)ledger[i].vat=chosen.vat;
+          }
+          localStorage.setItem("qbfull_ledger",JSON.stringify(ledger));
+        }catch(err){}
+      },700);
+    }
+  },true);
+})();
+  </script>
 </body>
 </html>
