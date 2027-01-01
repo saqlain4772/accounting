@@ -10351,5 +10351,217 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.allEntriesStatementReady)return;
+  window.allEntriesStatementReady=true;
+
+  function findPanel(){
+    var found=null;
+    document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+      if(h.textContent.trim().toLowerCase()==="account-wise ledger statement"){
+        found=h.closest(".panel") || h.parentElement;
+      }
+    });
+    return found;
+  }
+
+  function codeOf(text){
+    var m=String(text||"").trim().match(/^(\d+)/);
+    return m ? m[1] : "";
+  }
+
+  function money(value){
+    return parseFloat(String(value||"").replace(/,/g,""))||0;
+  }
+
+  function collectEntries(){
+    var entries=[];
+    var seen={};
+
+    function add(date,ref,memo,debitAccount,creditAccount,amount){
+      amount=Math.abs(money(amount));
+      if(!date || !amount)return;
+      date=String(date).slice(0,10);
+      var key=[date,ref,debitAccount,creditAccount,amount].join("|");
+      if(seen[key])return;
+      seen[key]=true;
+      entries.push({date:date,ref:ref||"-",memo:memo||"-",
+        debitAccount:String(debitAccount||""),
+        creditAccount:String(creditAccount||""),amount:amount});
+    }
+
+    document.querySelectorAll("table tr").forEach(function(row){
+      var cells=row.querySelectorAll("td");
+      if(cells.length<7)return;
+      var date=cells[0].textContent.trim();
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+      var debit=cells[4].textContent.trim();
+      var credit=cells[5].textContent.trim();
+      if(!/^\d+\s*-/.test(debit) || !/^\d+\s*-/.test(credit))return;
+      add(date,cells[1].textContent.trim(),cells[3].textContent.trim(),
+        debit,credit,cells[6].textContent);
+    });
+
+    function walk(obj){
+      if(!obj || typeof obj!=="object")return;
+      if(Array.isArray(obj)){obj.forEach(walk);return;}
+
+      var date=obj.date||obj.entryDate||obj.invoiceDate||obj.voucherDate;
+      var ref=obj.ref||obj.reference||obj.invoiceNo||obj.invoiceNumber||
+              obj.voucher||obj.voucherNo||obj.id;
+      var memo=obj.memo||obj.description||obj.detail||obj.narration||
+               obj.customer||obj.customerName||obj.supplier||obj.supplierName||obj.type;
+      var amount=obj.amount||obj.total||obj.grandTotal||obj.value;
+
+      var debit=obj.debitAccount||obj.debit||obj.drAccount||obj.fromAccount;
+      var credit=obj.creditAccount||obj.credit||obj.crAccount||obj.toAccount;
+      if(date && amount && typeof debit==="string" && typeof credit==="string"){
+        add(date,ref,memo,debit,credit,amount);
+      }
+
+      var type=String(obj.type||"").toLowerCase();
+      var our=obj.cashBankAccount||obj.ourAccount||obj.cashAccount||obj.bankAccount;
+      var party=obj.partyAccount||obj.doosraAccount||obj.otherAccount||obj.customerAccount;
+      if(date && amount && our && party && (type==="payment" || type==="received")){
+        if(type==="received")add(date,ref,memo,our,party,amount);
+        else add(date,ref,memo,party,our,amount);
+      }
+
+      var isInvoice=obj.invoiceNo||obj.invoiceNumber||obj.customer||obj.customerName;
+      var subtotal=money(obj.subtotal||obj.subTotal||obj.netAmount||obj.taxableAmount);
+      var vat=money(obj.vat||obj.vatAmount||obj.tax||obj.taxAmount);
+      var total=money(obj.total||obj.grandTotal||obj.amount);
+      if(date && isInvoice && (subtotal || total)){
+        if(!subtotal)subtotal=total-vat;
+        if(!total)total=subtotal+vat;
+        add(date,ref,"Invoice - "+memo,"1100 - Accounts Receivable","4010 - Sales Revenue",subtotal);
+        if(vat)add(date,ref,"VAT - "+memo,"1100 - Accounts Receivable","2200 - VAT Output Payable",vat);
+      }
+
+      var isBill=obj.supplier||obj.supplierName||obj.billNo||obj.billNumber;
+      var expenseAccount=obj.expenseAccount||obj.expense||obj.account;
+      if(date && isBill && total && typeof expenseAccount==="string" && /^\d+/.test(expenseAccount)){
+        add(date,ref,"Bill - "+memo,expenseAccount,"2010 - Accounts Payable",total);
+      }
+
+      Object.keys(obj).forEach(function(key){walk(obj[key]);});
+    }
+
+    for(var i=0;i<localStorage.length;i++){
+      var raw=localStorage.getItem(localStorage.key(i));
+      if(!raw)continue;
+      try{walk(JSON.parse(raw));}catch(e){}
+    }
+
+    return entries.sort(function(a,b){
+      return a.date<b.date ? -1 : a.date>b.date ? 1 : 0;
+    });
+  }
+
+  function showBalancesInList(){
+    var balances={};
+    document.querySelectorAll("table tr").forEach(function(row){
+      var cells=row.querySelectorAll("td");
+      if(cells.length<4)return;
+      var code=cells[0].textContent.trim();
+      if(!/^\d+$/.test(code))return;
+      var balance=cells[3].textContent.trim();
+      if(/^-?[\d,]+\.\d{2}$/.test(balance))balances[code]=balance;
+    });
+
+    document.querySelectorAll(".ledger-account-item").forEach(function(item){
+      if(item.dataset.balanceShown)return;
+      var code=codeOf(item.textContent);
+      if(balances[code]!==undefined){
+        item.dataset.balanceShown="yes";
+        item.innerHTML=item.textContent.trim()+
+          ' <span style="float:right">Balance: '+balances[code]+'</span>';
+      }
+    });
+  }
+
+  window.renderRealStatement=function(){
+    var panel=findPanel();
+    if(!panel)return;
+    var heading=document.getElementById("ledger-account-heading");
+    var account=heading ? heading.textContent.trim() : "1000 - Cash On Hand";
+    var code=codeOf(account);
+    if(!code)return;
+
+    var from=document.getElementById("ledger-from-date") ?
+      document.getElementById("ledger-from-date").value : "";
+    var to=document.getElementById("ledger-to-date") ?
+      document.getElementById("ledger-to-date").value : "";
+    var find=document.getElementById("ledger-find-text") ?
+      document.getElementById("ledger-find-text").value.trim().toLowerCase() : "";
+
+    var allForAccount=collectEntries().filter(function(e){
+      return codeOf(e.debitAccount)===code || codeOf(e.creditAccount)===code;
+    });
+
+    var rows=allForAccount.filter(function(e){
+      if(from && e.date<from)return false;
+      if(to && e.date>to)return false;
+      if(find && (e.ref+" "+e.memo).toLowerCase().indexOf(find)===-1)return false;
+      e.isDebit=codeOf(e.debitAccount)===code;
+      return true;
+    });
+
+    var table=panel.querySelector("table");
+    if(!table)return;
+    var tbody=table.querySelector("tbody") || table;
+    tbody.querySelectorAll("tr").forEach(function(row){
+      if(!row.querySelector("th"))row.remove();
+    });
+
+    var balance=0,totalDebit=0,totalCredit=0;
+
+    if(!rows.length){
+      var empty=document.createElement("tr");
+      var text=allForAccount.length ?
+        "Is account ki "+allForAccount.length+" entry hai, lekin is date me nahi hai. Date badlo ya Clear dabao." :
+        "Is account ki koi entry nahi hai";
+      empty.innerHTML='<td colspan="6" style="text-align:center;color:#b45309;font-weight:bold;padding:16px">'+text+'</td>';
+      tbody.appendChild(empty);
+    }
+
+    rows.forEach(function(e){
+      var debit=e.isDebit ? e.amount : 0;
+      var credit=e.isDebit ? 0 : e.amount;
+      totalDebit+=debit;
+      totalCredit+=credit;
+      balance+=debit-credit;
+      var tr=document.createElement("tr");
+      tr.innerHTML="<td>"+e.date+"</td><td>"+e.ref+"</td><td>"+e.memo+"</td>"+
+        "<td>"+(debit?debit.toFixed(2):"-")+"</td>"+
+        "<td>"+(credit?credit.toFixed(2):"-")+"</td>"+
+        "<td>"+balance.toFixed(2)+"</td>";
+      tbody.appendChild(tr);
+    });
+
+    var msg=document.getElementById("ledger-date-msg");
+    if(msg){
+      msg.innerHTML=account+" ki "+rows.length+" entry nazar aa rahi hai"+
+        "<br>Total Debit: "+totalDebit.toFixed(2)+" AED"+
+        " &nbsp; Total Credit: "+totalCredit.toFixed(2)+" AED"+
+        " &nbsp; Balance: "+balance.toFixed(2)+" AED";
+    }
+    showBalancesInList();
+  };
+
+  window.generateDateStatement=function(){window.renderRealStatement();};
+
+  var oldPick=window.pickLedgerAccount;
+  window.pickLedgerAccount=function(account){
+    account=String(account).replace(/\s*Balance:.*$/,"").trim();
+    if(oldPick)oldPick(account);
+    setTimeout(window.renderRealStatement,100);
+  };
+
+  setInterval(showBalancesInList,1000);
+  setTimeout(window.renderRealStatement,800);
+})();
+  </script>
 </body>
 </html>
