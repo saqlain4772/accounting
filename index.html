@@ -11541,5 +11541,50 @@ document.addEventListener("click",function(e){
 },true);
 })();
   </script>
+  <script>
+(function(){
+function A(){try{return JSON.parse(localStorage.getItem("qbfull_analytics"))||[]}catch(e){return[]}}
+function L(){try{return JSON.parse(localStorage.getItem("qbfull_ledger"))||[]}catch(e){return[]}}
+function box(){
+ if(document.getElementById("jv-extra2"))return;
+ var btn=null;
+ document.querySelectorAll("button").forEach(function(b){
+  if(b.textContent.indexOf("Save Journal Entry")>=0)btn=b});
+ if(!btn)return;
+ var d=document.createElement("div"); d.id="jv-extra2";
+ d.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0";
+ d.innerHTML='<label style="flex:1;min-width:160px">Analytical Ac<select id="jv-an2" style="width:100%;padding:10px"></select></label>'
+ +'<label style="flex:1;min-width:120px">VAT<select id="jv-vat2" style="width:100%;padding:10px">'
+ +'<option value="">None</option><option>5%</option><option>0%</option><option>Exempt</option></select></label>';
+ btn.parentNode.parentNode.insertBefore(d,btn.parentNode);
+ fill();
+}
+function fill(){
+ var s=document.getElementById("jv-an2"); if(!s)return;
+ var old=s.value;
+ s.innerHTML='<option value="">None</option>'+A().map(function(a){
+  return '<option value="'+a.name+'">'+a.name+'</option>'}).join("");
+ s.value=old;
+}
+setInterval(function(){box();fill()},1500);
+document.addEventListener("click",function(e){
+ var b=e.target.closest("button"); if(!b)return;
+ if(b.textContent.indexOf("Save Journal Entry")<0)return;
+ var an=(document.getElementById("jv-an2")||{}).value||"";
+ var vat=(document.getElementById("jv-vat2")||{}).value||"";
+ if(!an&&!vat)return;
+ var before=L().map(function(x){return JSON.stringify(x)});
+ setTimeout(function(){
+  var list=L(),used=before.slice(),ch=false;
+  list.forEach(function(x){
+   var k=JSON.stringify(x),i=used.indexOf(k);
+   if(i>=0)used.splice(i,1);
+   else{if(an)x.analytic=an;if(vat)x.vat=vat;ch=true}
+  });
+  if(ch)localStorage.setItem("qbfull_ledger",JSON.stringify(list));
+ },900);
+},true);
+})();
+  </script>
 </body>
 </html>
