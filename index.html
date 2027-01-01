@@ -9257,5 +9257,134 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.paymentFindPrintReady)return;
+  window.paymentFindPrintReady=true;
+
+  function findSavedPanel(){
+    var found=null;
+    document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+      if(h.textContent.trim().toLowerCase()==="saved payment & received"){
+        found=h.closest(".panel") || h.parentElement;
+      }
+    });
+    return found;
+  }
+
+  window.filterPaymentReceived=function(){
+    var panel=findSavedPanel();
+    if(!panel)return;
+    var search=(document.getElementById("pay-find-text").value||"").trim().toLowerCase();
+    var type=document.getElementById("pay-find-type").value;
+    var shown=0;
+
+    panel.querySelectorAll("table tr").forEach(function(row,index){
+      if(index===0 || row.querySelector("th"))return;
+      var text=row.textContent.toLowerCase();
+      var cells=row.querySelectorAll("td");
+      var rowType=cells.length>2 ? cells[2].textContent.trim().toLowerCase() : "";
+
+      var okSearch=!search || text.indexOf(search)>-1;
+      var okType=type==="all" || rowType===type;
+
+      if(okSearch && okType){
+        row.style.display="";
+        shown++;
+      }else{
+        row.style.display="none";
+      }
+    });
+
+    var msg=document.getElementById("pay-find-msg");
+    if(msg)msg.textContent=shown+" entry nazar aa rahi hai";
+  };
+
+  window.printPaymentReceived=function(){
+    var panel=findSavedPanel();
+    if(!panel)return;
+    var table=panel.querySelector("table");
+    if(!table)return;
+
+    var clone=table.cloneNode(true);
+    var totalPayment=0;
+    var totalReceived=0;
+
+    clone.querySelectorAll("tr").forEach(function(row,index){
+      var cells=row.querySelectorAll("th,td");
+      if(cells.length)cells[cells.length-1].remove();
+
+      if(index===0 || row.querySelector("th"))return;
+      if(row.style.display==="none"){
+        row.remove();
+        return;
+      }
+      var td=row.querySelectorAll("td");
+      if(td.length>=7){
+        var type=td[2].textContent.trim().toLowerCase();
+        var amount=parseFloat(td[6].textContent.replace(/,/g,""))||0;
+        if(type==="payment")totalPayment+=amount;
+        if(type==="received")totalReceived+=amount;
+      }
+    });
+
+    var win=window.open("","_blank");
+    win.document.write(
+      "<html><head><title>Payment and Received</title>"+
+      "<style>body{font-family:Arial,sans-serif;padding:20px;color:#0f172a}"+
+      "h2{text-align:center;margin-bottom:4px}p{text-align:center;color:#475569}"+
+      "table{width:100%;border-collapse:collapse;margin-top:16px}"+
+      "th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:13px}"+
+      "th{background:#14532d;color:#fff}.total{margin-top:16px;font-size:16px;font-weight:bold;text-align:right}"+
+      "</style></head><body>"+
+      "<h2>Payment & Received</h2>"+
+      "<p>1000 - Cash On Hand</p>"+
+      clone.outerHTML+
+      '<div class="total">Total Payment: '+totalPayment.toFixed(2)+' AED<br>'+
+      'Total Received: '+totalReceived.toFixed(2)+' AED</div>'+
+      "</body></html>"
+    );
+    win.document.close();
+    win.focus();
+    setTimeout(function(){win.print();},500);
+  };
+
+  function setup(){
+    var panel=findSavedPanel();
+    if(!panel)return;
+    if(document.getElementById("pay-find-print"))return;
+
+    var table=panel.querySelector("table");
+    if(!table)return;
+
+    var box=document.createElement("div");
+    box.id="pay-find-print";
+    box.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;align-items:flex-end";
+    box.innerHTML=
+      '<div style="flex:2;min-width:180px"><label style="font-weight:bold">Find - Naam, Account ya Ref Likho</label>'+
+      '<input id="pay-find-text" type="text" placeholder="Misal Petty, PAY-102, Rent" '+
+      'oninput="filterPaymentReceived()" style="width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:8px"></div>'+
+      '<div style="flex:1;min-width:140px"><label style="font-weight:bold">Type</label>'+
+      '<select id="pay-find-type" onchange="filterPaymentReceived()" '+
+      'style="width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:8px">'+
+      '<option value="all">All</option><option value="payment">Payment</option>'+
+      '<option value="received">Received</option></select></div>'+
+      '<button type="button" onclick="printPaymentReceived()" '+
+      'style="background:#14532d;color:#fff;border:none;border-radius:8px;padding:12px 22px;font-weight:bold">Print</button>'+
+      '<div id="pay-find-msg" style="width:100%;color:#475569;font-weight:bold"></div>';
+
+    table.parentNode.insertBefore(box,table);
+    window.filterPaymentReceived();
+  }
+
+  setup();
+  setInterval(setup,1000);
+
+  document.addEventListener("click",function(){
+    setTimeout(setup,100);
+    setTimeout(setup,500);
+  },true);
+})();
+  </script>
 </body>
 </html>
