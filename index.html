@@ -9988,5 +9988,175 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.allAccountsListReady)return;
+  window.allAccountsListReady=true;
+
+  function findPanel(){
+    var found=null;
+    document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+      if(h.textContent.trim().toLowerCase()==="account-wise ledger statement"){
+        found=h.closest(".panel") || h.parentElement;
+      }
+    });
+    return found;
+  }
+
+  function addAccount(map,number,name){
+    number=String(number||"").trim();
+    name=String(name||"").trim().replace(/^-\s*/,"").replace(/\s*\((Asset|Income|Expense|Liability|Equity)\)\s*$/i,"");
+    if(!/^\d+$/.test(number) || !name)return;
+    map[number]=number+" - "+name;
+  }
+
+  function collectAccounts(){
+    var map={};
+    addAccount(map,"1000","Cash On Hand");
+    addAccount(map,"1101","Petty Cash");
+    addAccount(map,"4010","Sales Revenue");
+
+    document.querySelectorAll("select option").forEach(function(opt){
+      var m=opt.textContent.trim().match(/^(\d+)\s*-\s*(.+)$/);
+      if(m)addAccount(map,m[1],m[2]);
+    });
+
+    document.querySelectorAll("table td").forEach(function(td){
+      var text=td.textContent.trim().replace(/\s+/g," ");
+      var m=text.match(/^(\d+)\s*-\s*([A-Za-z][^|]{1,60})$/);
+      if(m)addAccount(map,m[1],m[2]);
+    });
+
+    function walk(obj){
+      if(!obj || typeof obj!=="object")return;
+      if(Array.isArray(obj)){obj.forEach(walk);return;}
+      var number=obj.code||obj.accountNumber||obj.accountCode||obj.number||obj.acNo||obj.id;
+      var name=obj.name||obj.accountName||obj.title;
+      if(number && name && String(name).length<70)addAccount(map,number,name);
+
+      Object.keys(obj).forEach(function(key){
+        var value=obj[key];
+        if(typeof value==="string"){
+          var m=value.trim().match(/^(\d+)\s*-\s*([A-Za-z].{1,60})$/);
+          if(m)addAccount(map,m[1],m[2]);
+        }
+        walk(value);
+      });
+    }
+
+    for(var i=0;i<localStorage.length;i++){
+      var raw=localStorage.getItem(localStorage.key(i));
+      if(!raw)continue;
+      try{walk(JSON.parse(raw));}catch(e){}
+    }
+
+    return Object.keys(map).sort(function(a,b){return Number(a)-Number(b);})
+      .map(function(k){return map[k];});
+  }
+
+  window.pickLedgerAccount=function(account){
+    var heading=document.getElementById("ledger-account-heading");
+    var input=document.getElementById("ledger-account-search");
+    if(heading)heading.textContent=account;
+    if(input)input.value=account;
+    localStorage.setItem("qbfull_ledger_account",account);
+
+    document.querySelectorAll(".ledger-account-item").forEach(function(item){
+      var active=item.textContent.trim()===account;
+      item.style.background=active ? "#16a34a" : "#ffffff";
+      item.style.color=active ? "#ffffff" : "#0f172a";
+    });
+  };
+
+  window.filterAccountList=function(){
+    var input=document.getElementById("ledger-account-search");
+    var search=input ? input.value.trim().toLowerCase() : "";
+    var shown=0;
+    document.querySelectorAll(".ledger-account-item").forEach(function(item){
+      var ok=!search || item.textContent.toLowerCase().indexOf(search)>-1;
+      item.style.display=ok ? "block" : "none";
+      if(ok)shown++;
+    });
+    var count=document.getElementById("ledger-account-count");
+    if(count)count.textContent="Total Account: "+shown;
+  };
+
+  function fixEntryCount(){
+    var panel=findPanel();
+    if(!panel)return;
+    var shown=0;
+    var totalDebit=0;
+    var totalCredit=0;
+    panel.querySelectorAll("table tr").forEach(function(row){
+      if(row.querySelector("th"))return;
+      var cells=row.querySelectorAll("td");
+      if(cells.length<6)return;
+      if(row.style.display!=="none"){
+        shown++;
+        totalDebit+=parseFloat(cells[3].textContent.replace(/,/g,""))||0;
+        totalCredit+=parseFloat(cells[4].textContent.replace(/,/g,""))||0;
+      }
+    });
+    var msg=document.getElementById("ledger-date-msg");
+    if(msg && shown>0){
+      msg.innerHTML=shown+" entry nazar aa rahi hai"+
+        "<br>Total Debit: "+totalDebit.toFixed(2)+" AED"+
+        " &nbsp; Total Credit: "+totalCredit.toFixed(2)+" AED";
+    }
+  }
+
+  function setup(){
+    var panel=findPanel();
+    if(!panel)return;
+
+    var heading=document.getElementById("ledger-account-heading");
+    if(heading && heading.textContent.trim().length<5){
+      heading.textContent="1000 - Cash On Hand";
+    }
+
+    if(document.getElementById("ledger-all-accounts"))return;
+    var table=panel.querySelector("table");
+    if(!table)return;
+
+    var accounts=collectAccounts();
+    var items=accounts.map(function(account){
+      return '<button type="button" class="ledger-account-item" '+
+        'onclick="pickLedgerAccount(this.textContent.trim())" '+
+        'style="display:block;width:100%;text-align:left;background:#fff;color:#0f172a;'+
+        'border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;margin-bottom:6px;font-weight:bold">'+
+        account+'</button>';
+    }).join("");
+
+    var box=document.createElement("div");
+    box.id="ledger-all-accounts";
+    box.style.cssText="margin:12px 0";
+    box.innerHTML=
+      '<div id="ledger-account-count" style="font-weight:bold;color:#14532d;margin-bottom:8px">Total Account: '+accounts.length+'</div>'+
+      '<div style="max-height:260px;overflow-y:auto;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;background:#f8fafc">'+
+      items+'</div>'+
+      '<p style="color:#64748b;margin:6px 0 0">Account par tap karo, wohi account statement ke upar aa jayega.</p>';
+
+    table.parentNode.insertBefore(box,table);
+
+    var input=document.getElementById("ledger-account-search");
+    if(input){
+      input.value="";
+      input.placeholder="Misal 1000 ya Cash likho, list choti ho jayegi";
+      input.addEventListener("input",window.filterAccountList);
+    }
+
+    var saved=localStorage.getItem("qbfull_ledger_account");
+    window.pickLedgerAccount(saved && saved.length>5 ? saved : "1000 - Cash On Hand");
+    fixEntryCount();
+  }
+
+  setup();
+  setInterval(function(){setup();fixEntryCount();},1000);
+  document.addEventListener("click",function(){
+    setTimeout(setup,100);
+    setTimeout(fixEntryCount,300);
+  },true);
+})();
+  </script>
 </body>
 </html>
