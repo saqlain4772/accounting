@@ -10727,5 +10727,245 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.completeStatementReady)return;
+  window.completeStatementReady=true;
+
+  function findPanel(){
+    var found=null;
+    document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+      if(h.textContent.trim().toLowerCase()==="account-wise ledger statement"){
+        found=h.closest(".panel") || h.parentElement;
+      }
+    });
+    return found;
+  }
+
+  function codeOf(text){
+    var m=String(text||"").trim().match(/^(\d+)/);
+    return m ? m[1] : "";
+  }
+
+  function money(value){
+    return parseFloat(String(value||"").replace(/,/g,""))||0;
+  }
+
+  function detailText(obj){
+    var parts=[];
+    function walk(o,key){
+      if(o===null || o===undefined)return;
+      if(Array.isArray(o)){
+        o.forEach(function(item){
+          if(item && typeof item==="object"){
+            var name=item.name||item.item||item.description||item.product||"";
+            var qty=item.qty||item.quantity||"";
+            var rate=item.rate||item.price||item.unitPrice||"";
+            var amount=item.amount||item.total||"";
+            var unit=item.unit||"";
+            if(name)parts.push(name+(qty?" x "+qty+" "+unit:"")+
+              (rate?" @ "+rate:"")+(amount?" = "+amount:""));
+          }else if(item)parts.push(String(item));
+        });
+        return;
+      }
+      if(typeof o==="object"){
+        Object.keys(o).forEach(function(k){walk(o[k],k);});
+        return;
+      }
+      var k=String(key||"").toLowerCase();
+      if(["id","ref","reference","date","invoicedate","entrydate"].indexOf(k)>-1)return;
+      if(k.indexOf("customer")>-1 || k.indexOf("supplier")>-1 ||
+         k.indexOf("party")>-1 || k==="name" || k.indexOf("description")>-1 ||
+         k.indexOf("memo")>-1 || k.indexOf("item")>-1 || k.indexOf("product")>-1 ||
+         k.indexOf("status")>-1 || k.indexOf("address")>-1 || k.indexOf("country")>-1){
+        if(String(o).trim())parts.push(String(o).trim());
+      }
+    }
+    walk(obj,"");
+    return parts.filter(function(v,i){return parts.indexOf(v)===i;}).join(" | ");
+  }
+
+  function collectDetailEntries(code){
+    var entries=[];
+    var seen={};
+
+    function add(date,ref,detail,debit,credit,opposite){
+      if(!date || (!debit && !credit))return;
+      var key=[date,ref,debit,credit,detail].join("|");
+      if(seen[key])return;
+      seen[key]=true;
+      entries.push({date:String(date).slice(0,10),ref:ref||"-",
+        detail:detail||"-",debit:debit||0,credit:credit||0,opposite:opposite||"-"});
+    }
+
+    document.querySelectorAll("table tr").forEach(function(row){
+      var cells=row.querySelectorAll("td");
+      if(cells.length<7)return;
+      var date=cells[0].textContent.trim();
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+      var debitAccount=cells[4].textContent.trim();
+      var creditAccount=cells[5].textContent.trim();
+      var amount=money(cells[6].textContent);
+      if(codeOf(debitAccount)===code){
+        add(date,cells[1].textContent.trim(),
+          cells[2].textContent.trim()+" | "+cells[3].textContent.trim(),
+          amount,0,creditAccount);
+      }
+      if(codeOf(creditAccount)===code){
+        add(date,cells[1].textContent.trim(),
+          cells[2].textContent.trim()+" | "+cells[3].textContent.trim(),
+          0,amount,debitAccount);
+      }
+    });
+
+    function walk(obj){
+      if(!obj || typeof obj!=="object")return;
+      if(Array.isArray(obj)){obj.forEach(walk);return;}
+
+      var date=obj.date||obj.invoiceDate||obj.entryDate||obj.voucherDate||obj.createdAt;
+      var ref=obj.ref||obj.reference||obj.invoiceNo||obj.invoiceNumber||
+              obj.voucher||obj.voucherNo||obj.billNo||obj.id;
+      var detail=detailText(obj);
+      var subtotal=money(obj.subtotal||obj.subTotal||obj.netAmount||obj.taxableAmount);
+      var vat=money(obj.vat||obj.vatAmount||obj.tax||obj.taxAmount);
+      var total=money(obj.total||obj.grandTotal||obj.amount||obj.value);
+      var isInvoice=obj.invoiceNo||obj.invoiceNumber||obj.customer||obj.customerName||obj.items;
+      var type=String(obj.type||"").toLowerCase();
+
+      if(date && isInvoice && (subtotal || total)){
+        if(!subtotal)subtotal=total-vat;
+        if(!total)total=subtotal+vat;
+        var fullDetail=detail+
+          " | Subtotal: "+subtotal.toFixed(2)+
+          " | VAT: "+vat.toFixed(2)+
+          " | Total: "+total.toFixed(2);
+        if(code==="4010")add(date,ref,fullDetail,0,subtotal,"1100 - Accounts Receivable");
+        if(code==="2200" && vat)add(date,ref,fullDetail,0,vat,"1100 - Accounts Receivable");
+        if(code==="1100")add(date,ref,fullDetail,total,0,"4010 - Sales Revenue / 2200 - VAT");
+      }
+
+      var our=obj.cashBankAccount||obj.ourAccount||obj.cashAccount||obj.bankAccount;
+      var party=obj.partyAccount||obj.doosraAccount||obj.otherAccount;
+      if(date && total && our && party && (type==="payment" || type==="received")){
+        if(codeOf(our)===code){
+          if(type==="received")add(date,ref,detail+" | "+party,total,0,party);
+          else add(date,ref,detail+" | "+party,0,total,party);
+        }
+        if(codeOf(party)===code){
+          if(type==="received")add(date,ref,detail+" | "+our,0,total,our);
+          else add(date,ref,detail+" | "+our,total,0,our);
+        }
+      }
+
+      var debitAccount=obj.debitAccount||obj.debit||obj.drAccount;
+      var creditAccount=obj.creditAccount||obj.credit||obj.crAccount;
+      if(date && total && typeof debitAccount==="string" && typeof creditAccount==="string"){
+        if(codeOf(debitAccount)===code)add(date,ref,detail,total,0,creditAccount);
+        if(codeOf(creditAccount)===code)add(date,ref,detail,0,total,debitAccount);
+      }
+
+      Object.keys(obj).forEach(function(key){walk(obj[key]);});
+    }
+
+    for(var i=0;i<localStorage.length;i++){
+      var raw=localStorage.getItem(localStorage.key(i));
+      if(!raw)continue;
+      try{walk(JSON.parse(raw));}catch(e){}
+    }
+
+    return entries.sort(function(a,b){
+      return a.date<b.date ? -1 : a.date>b.date ? 1 : 0;
+    });
+  }
+
+  function currentStatement(){
+    var panel=findPanel();
+    var account=document.getElementById("ledger-account-heading").textContent.trim();
+    var code=codeOf(account);
+    var from=document.getElementById("ledger-from-date").value;
+    var to=document.getElementById("ledger-to-date").value;
+    var rows=collectDetailEntries(code).filter(function(e){
+      return (!from || e.date>=from) && (!to || e.date<=to);
+    });
+
+    if(!rows.length && panel){
+      var table=panel.querySelector("table");
+      if(table){
+        table.querySelectorAll("tr").forEach(function(row){
+          var cells=row.querySelectorAll("td");
+          if(cells.length>=6 && /^\d{4}-\d{2}-\d{2}$/.test(cells[0].textContent.trim())){
+            rows.push({date:cells[0].textContent.trim(),ref:cells[1].textContent.trim(),
+              detail:cells[2].textContent.trim(),
+              debit:money(cells[3].textContent),credit:money(cells[4].textContent),
+              opposite:"-"});
+          }
+        });
+      }
+    }
+    return {account:account,code:code,from:from,to:to,rows:rows};
+  }
+
+  window.printGeneratedStatement=function(){
+    var data=currentStatement();
+    var balance=0,totalDebit=0,totalCredit=0;
+
+    var rowsHtml=data.rows.map(function(e){
+      totalDebit+=e.debit;
+      totalCredit+=e.credit;
+      balance+=e.debit-e.credit;
+      return "<tr><td>"+e.date+"</td><td>"+e.ref+"</td>"+
+        "<td>"+e.detail+"<br><span class='opp'>Opposite Account: "+e.opposite+"</span></td>"+
+        "<td class='num'>"+(e.debit?e.debit.toFixed(2):"-")+"</td>"+
+        "<td class='num'>"+(e.credit?e.credit.toFixed(2):"-")+"</td>"+
+        "<td class='num'>"+balance.toFixed(2)+"</td></tr>";
+    }).join("");
+
+    if(!rowsHtml){
+      rowsHtml="<tr><td colspan='6' style='text-align:center'>Is date me koi entry nahi hai</td></tr>";
+    }
+
+    var company="AL MADINA TRADING LLC";
+    document.querySelectorAll("h1,h2,.company-name").forEach(function(el){
+      var t=el.textContent.trim();
+      if(t.length>3 && t.length<60 && t.toLowerCase().indexOf("ledger")===-1 &&
+         t.toLowerCase().indexOf("dashboard")===-1)company=t;
+    });
+
+    var win=window.open("","_blank");
+    win.document.write(
+      "<html><head><title>Account Statement - "+data.account+"</title>"+
+      "<style>body{font-family:Arial,sans-serif;padding:22px;color:#0f172a}"+
+      ".company{text-align:center;font-size:22px;font-weight:bold;color:#14532d}"+
+      "h2{text-align:center;margin:6px 0 2px;font-size:19px}"+
+      ".account{text-align:center;font-size:17px;font-weight:bold;color:#14532d}"+
+      ".period{text-align:center;color:#475569;margin:4px 0 16px}"+
+      "table{width:100%;border-collapse:collapse}"+
+      "th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:12px;vertical-align:top}"+
+      "th{background:#14532d;color:#fff}.num{text-align:right;white-space:nowrap}"+
+      ".opp{color:#64748b;font-size:11px}"+
+      ".total{margin-top:16px;font-weight:bold;text-align:right;line-height:1.7}"+
+      ".foot{margin-top:28px;color:#64748b;font-size:12px;display:flex;justify-content:space-between}"+
+      "</style></head><body>"+
+      "<div class='company'>"+company+"</div>"+
+      "<h2>Account-Wise Ledger Statement</h2>"+
+      "<div class='account'>"+data.account+"</div>"+
+      "<div class='period'>"+(data.from||"Shuru")+" se "+(data.to||"Aaj")+" tak</div>"+
+      "<table><tr><th>Date</th><th>Ref #</th><th>Complete Detail</th>"+
+      "<th>Debit</th><th>Credit</th><th>Balance</th></tr>"+
+      rowsHtml+"</table>"+
+      "<div class='total'>Total Debit: "+totalDebit.toFixed(2)+" AED<br>"+
+      "Total Credit: "+totalCredit.toFixed(2)+" AED<br>"+
+      "Closing Balance: "+balance.toFixed(2)+" AED</div>"+
+      "<div class='foot'><span>Statement Date: "+new Date().toISOString().slice(0,10)+"</span>"+
+      "<span>Signature</span></div>"+
+      "</body></html>"
+    );
+    win.document.close();
+    win.focus();
+    setTimeout(function(){win.print();},500);
+  };
+})();
+  </script>
 </body>
 </html>
