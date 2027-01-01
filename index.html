@@ -11850,5 +11850,53 @@ function hideOld(){
 setInterval(hideOld,700);
 })();
   </script>
+  <script>
+(function(){
+function findTable(){
+ var btn=null;
+ document.querySelectorAll("button").forEach(function(b){
+  if(b.textContent.indexOf("Save Journal Entry")>=0)btn=b});
+ if(!btn)return null;
+ var el=btn;
+ for(var i=0;i<6&&el;i++){
+  var t=el.querySelector?el.querySelector("table"):null;
+  if(t)return t;
+  el=el.parentElement;
+ }
+ return null;
+}
+function setup(){
+ var table=findTable(); if(!table)return;
+ if(!document.getElementById("jv-top-date")){
+  var d=document.createElement("div");
+  d.style.cssText="margin:10px 0";
+  d.innerHTML='<label>Date <input type="date" id="jv-top-date" style="padding:10px"></label>';
+  table.parentNode.insertBefore(d,table);
+  var top=document.getElementById("jv-top-date");
+  var first=table.querySelector("tbody tr input");
+  if(first&&first.value)top.value=first.value;
+ }
+ var hr=table.querySelector("thead tr")||table.querySelector("tr");
+ if(hr&&hr.children[1])hr.children[1].style.display="none";
+ table.querySelectorAll("tbody tr").forEach(function(r){
+  if(r.children[1])r.children[1].style.display="none";
+ });
+ var top=document.getElementById("jv-top-date");
+ if(top&&top.value){
+  table.querySelectorAll("tbody tr").forEach(function(r){
+   var ins=r.querySelectorAll("input");
+   if(ins[0]&&ins[0].value!==top.value){
+    ins[0].value=top.value;
+    ins[0].dispatchEvent(new Event("change",{bubbles:true}));
+   }
+  });
+ }
+}
+setInterval(setup,900);
+document.addEventListener("change",function(e){
+ if(e.target.id==="jv-top-date")setup();
+},true);
+})();
+  </script>
 </body>
 </html>
