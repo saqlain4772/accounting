@@ -11944,5 +11944,18 @@ function widen(){
 setInterval(widen,900);
 })();
   </script>
+  <script>
+(function(){
+function hideMemo(){
+ document.querySelectorAll("div,p,span").forEach(function(x){
+  var t=x.textContent.trim();
+  if(t.indexOf("Memo:")===0&&t.length<300){
+   x.style.display="none";
+  }
+ });
+}
+setInterval(hideMemo,700);
+})();
+  </script>
 </body>
 </html>
