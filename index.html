@@ -10158,5 +10158,198 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.realStatementReady)return;
+  window.realStatementReady=true;
+
+  function findPanel(){
+    var found=null;
+    document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+      if(h.textContent.trim().toLowerCase()==="account-wise ledger statement"){
+        found=h.closest(".panel") || h.parentElement;
+      }
+    });
+    return found;
+  }
+
+  function accountCode(text){
+    var m=String(text||"").trim().match(/^(\d+)/);
+    return m ? m[1] : "";
+  }
+
+  function money(text){
+    return parseFloat(String(text||"").replace(/,/g,""))||0;
+  }
+
+  function collectEntries(){
+    var entries=[];
+    var seen={};
+
+    function addEntry(date,ref,memo,debitAccount,creditAccount,amount){
+      if(!date || !amount)return;
+      var key=[date,ref,debitAccount,creditAccount,amount].join("|");
+      if(seen[key])return;
+      seen[key]=true;
+      entries.push({
+        date:String(date).slice(0,10),
+        ref:ref||"-",
+        memo:memo||"-",
+        debitAccount:String(debitAccount||""),
+        creditAccount:String(creditAccount||""),
+        amount:Math.abs(amount)
+      });
+    }
+
+    document.querySelectorAll("table tr").forEach(function(row){
+      var cells=row.querySelectorAll("td");
+      if(cells.length<7)return;
+      var date=cells[0].textContent.trim();
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+      var debit=cells[4].textContent.trim();
+      var credit=cells[5].textContent.trim();
+      if(!/^\d+\s*-/.test(debit) || !/^\d+\s*-/.test(credit))return;
+      addEntry(date,cells[1].textContent.trim(),cells[3].textContent.trim(),
+        debit,credit,money(cells[6].textContent));
+    });
+
+    function walk(obj){
+      if(!obj || typeof obj!=="object")return;
+      if(Array.isArray(obj)){obj.forEach(walk);return;}
+
+      var date=obj.date||obj.entryDate||obj.voucherDate;
+      var amount=obj.amount||obj.total||obj.value;
+      var debit=obj.debitAccount||obj.debit||obj.drAccount||obj.fromAccount;
+      var credit=obj.creditAccount||obj.credit||obj.crAccount||obj.toAccount;
+      var ref=obj.ref||obj.reference||obj.voucher||obj.voucherNo||obj.id;
+      var memo=obj.memo||obj.description||obj.detail||obj.narration||obj.type;
+
+      if(date && amount && debit && credit &&
+         typeof debit==="string" && typeof credit==="string"){
+        addEntry(date,ref,memo,debit,credit,money(amount));
+      }
+
+      var type=String(obj.type||"").toLowerCase();
+      var our=obj.cashBankAccount||obj.ourAccount||obj.cashAccount||obj.bankAccount;
+      var party=obj.partyAccount||obj.doosraAccount||obj.otherAccount||obj.customerAccount;
+      if(date && amount && our && party && (type==="payment" || type==="received")){
+        if(type==="received")addEntry(date,ref,memo,our,party,money(amount));
+        else addEntry(date,ref,memo,party,our,money(amount));
+      }
+
+      Object.keys(obj).forEach(function(key){walk(obj[key]);});
+    }
+
+    for(var i=0;i<localStorage.length;i++){
+      var raw=localStorage.getItem(localStorage.key(i));
+      if(!raw)continue;
+      try{walk(JSON.parse(raw));}catch(e){}
+    }
+
+    return entries.sort(function(a,b){
+      return a.date<b.date ? -1 : a.date>b.date ? 1 : 0;
+    });
+  }
+
+  window.renderRealStatement=function(){
+    var panel=findPanel();
+    if(!panel)return;
+    var heading=document.getElementById("ledger-account-heading");
+    var account=heading ? heading.textContent.trim() : "1000 - Cash On Hand";
+    var code=accountCode(account);
+    if(!code)return;
+
+    var fromEl=document.getElementById("ledger-from-date");
+    var toEl=document.getElementById("ledger-to-date");
+    var findEl=document.getElementById("ledger-find-text");
+    var from=fromEl ? fromEl.value : "";
+    var to=toEl ? toEl.value : "";
+    var find=findEl ? findEl.value.trim().toLowerCase() : "";
+
+    var table=panel.querySelector("table");
+    if(!table)return;
+    var tbody=table.querySelector("tbody") || table;
+
+    var rows=collectEntries().filter(function(e){
+      var isDebit=accountCode(e.debitAccount)===code;
+      var isCredit=accountCode(e.creditAccount)===code;
+      if(!isDebit && !isCredit)return false;
+      if(from && e.date<from)return false;
+      if(to && e.date>to)return false;
+      if(find && (e.ref+" "+e.memo).toLowerCase().indexOf(find)===-1)return false;
+      e.isDebit=isDebit;
+      return true;
+    });
+
+    tbody.querySelectorAll("tr").forEach(function(row){
+      if(!row.querySelector("th"))row.remove();
+    });
+
+    var balance=0;
+    var totalDebit=0;
+    var totalCredit=0;
+
+    if(!rows.length){
+      var empty=document.createElement("tr");
+      empty.innerHTML='<td colspan="6" style="text-align:center;color:#64748b;font-weight:bold;padding:16px">Is account ki koi entry nahi hai</td>';
+      tbody.appendChild(empty);
+    }
+
+    rows.forEach(function(e){
+      var debit=e.isDebit ? e.amount : 0;
+      var credit=e.isDebit ? 0 : e.amount;
+      totalDebit+=debit;
+      totalCredit+=credit;
+      balance+=debit-credit;
+
+      var tr=document.createElement("tr");
+      tr.innerHTML=
+        "<td>"+e.date+"</td>"+
+        "<td>"+e.ref+"</td>"+
+        "<td>"+e.memo+"</td>"+
+        "<td>"+(debit ? debit.toFixed(2) : "-")+"</td>"+
+        "<td>"+(credit ? credit.toFixed(2) : "-")+"</td>"+
+        "<td>"+balance.toFixed(2)+"</td>";
+      tbody.appendChild(tr);
+    });
+
+    var msg=document.getElementById("ledger-date-msg");
+    if(msg){
+      msg.innerHTML=account+" ki "+rows.length+" entry nazar aa rahi hai"+
+        "<br>Total Debit: "+totalDebit.toFixed(2)+" AED"+
+        " &nbsp; Total Credit: "+totalCredit.toFixed(2)+" AED"+
+        " &nbsp; Balance: "+balance.toFixed(2)+" AED";
+    }
+  };
+
+  var oldPick=window.pickLedgerAccount;
+  window.pickLedgerAccount=function(account){
+    if(oldPick)oldPick(account);
+    setTimeout(window.renderRealStatement,100);
+  };
+
+  window.generateDateStatement=function(){
+    window.renderRealStatement();
+  };
+
+  function setup(){
+    var panel=findPanel();
+    if(!panel)return;
+    if(panel.dataset.realStatement)return;
+    panel.dataset.realStatement="yes";
+
+    var findEl=document.getElementById("ledger-find-text");
+    if(findEl)findEl.addEventListener("input",window.renderRealStatement);
+
+    setTimeout(window.renderRealStatement,300);
+  }
+
+  setup();
+  setInterval(setup,1000);
+  document.addEventListener("click",function(){
+    setTimeout(setup,100);
+  },true);
+})();
+  </script>
 </body>
 </html>
