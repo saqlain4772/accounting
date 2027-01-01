@@ -11852,5 +11852,107 @@ document.addEventListener("DOMContentLoaded",function(){
   setTimeout(refresh,800);
 })();
   </script>
+  <script>
+(function(){
+  if(window.menuOpenFixReady)return;
+  window.menuOpenFixReady=true;
+
+  var pages={
+    "1":["dashboard","all general ledger"],
+    "2":["banking","transfers","cash / bank"],
+    "3":["sales & tax invoices","sales invoices","create multi-item"],
+    "4":["expenses","supplier bills"],
+    "5":["products","inventory"],
+    "6":["customers","suppliers"],
+    "7":["journal entry","journal vouchers"],
+    "8":["account ledger statement","ledger statement"],
+    "9":["chart of accounts"],
+    "10":["financial reports","vat report"],
+    "11":["company","excel","backup"],
+    "12":["bank reconciliation"],
+    "13":["pdc in","cheque mila"],
+    "14":["pdc out","cheque diya"],
+    "15":["recurring"]
+  };
+
+  function sectionOf(el){
+    var node=el;
+    while(node && node!==document.body){
+      if(node.tagName==="SECTION" || node.classList.contains("section") ||
+         node.classList.contains("page") || node.classList.contains("tab-content") ||
+         (node.id && node.querySelector && node.querySelector("h1,h2,h3"))){
+        if(node.parentElement &&
+           (node.parentElement.tagName==="MAIN" ||
+            node.parentElement.classList.contains("content") ||
+            node.parentElement.classList.contains("main") ||
+            node.parentElement.id==="content" ||
+            node.parentElement.id==="main")){
+          return node;
+        }
+      }
+      node=node.parentElement;
+    }
+    return el.closest(".panel") || el.parentElement;
+  }
+
+  function findPage(number){
+    var words=pages[number]||[];
+    var best=null;
+    document.querySelectorAll("h1,h2,h3").forEach(function(h){
+      if(best)return;
+      var text=h.textContent.trim().toLowerCase();
+      for(var i=0;i<words.length;i++){
+        if(text.indexOf(words[i])>-1){
+          best=sectionOf(h);
+          break;
+        }
+      }
+    });
+    return best;
+  }
+
+  function openPage(number){
+    var target=findPage(number);
+    if(!target)return false;
+
+    var parent=target.parentElement;
+    if(parent){
+      Array.prototype.forEach.call(parent.children,function(child){
+        if(child===target)return;
+        if(child.querySelector && child.querySelector("h1,h2,h3")){
+          child.style.display="none";
+        }
+      });
+    }
+
+    var node=target;
+    while(node && node!==document.body){
+      node.style.display="block";
+      node.classList.remove("hidden");
+      node=node.parentElement;
+    }
+    target.scrollIntoView({behavior:"smooth",block:"start"});
+    return true;
+  }
+
+  document.addEventListener("click",function(e){
+    var item=e.target.closest("a,button,li,div,span");
+    if(!item)return;
+    var text=item.textContent.trim();
+    var match=text.match(/^(\d{1,2})\.\s+/);
+    if(!match)return;
+    var number=match[1];
+    if(Number(number)>15)return;
+    if(text.length>60)return;
+
+    setTimeout(function(){
+      openPage(number);
+    },150);
+    setTimeout(function(){
+      openPage(number);
+    },600);
+  },true);
+})();
+  </script>
 </body>
 </html>
