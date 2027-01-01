@@ -9208,5 +9208,54 @@ document.addEventListener("DOMContentLoaded",function(){
   setInterval(addEditButtons,1000);
 })();
       </script>
+  <script>
+(function(){
+  if(window.fixDoubleEditReady)return;
+  window.fixDoubleEditReady=true;
+
+  function fixDoubleEdit(){
+    document.querySelectorAll("table tr").forEach(function(row){
+      var editButtons=[];
+      row.querySelectorAll("button").forEach(function(btn){
+        if(btn.textContent.trim().toLowerCase()==="edit"){
+          editButtons.push(btn);
+        }
+      });
+
+      if(editButtons.length>1){
+        editButtons.forEach(function(btn){
+          if(btn.classList.contains("payment-edit-btn")){
+            btn.remove();
+          }
+        });
+      }
+    });
+
+    document.querySelectorAll(".payment-edit-btn").forEach(function(btn){
+      var panel=btn.closest(".panel") || btn.closest("div");
+      var heading="";
+      var parent=btn.parentElement;
+
+      while(parent && heading.indexOf("saved payment")===-1){
+        var h=parent.querySelector ? parent.querySelector("h1,h2,h3,h4") : null;
+        if(h)heading=h.textContent.toLowerCase();
+        if(heading.indexOf("all general ledger")>-1){
+          btn.remove();
+          return;
+        }
+        parent=parent.parentElement;
+      }
+    });
+  }
+
+  fixDoubleEdit();
+  setInterval(fixDoubleEdit,500);
+
+  document.addEventListener("click",function(){
+    setTimeout(fixDoubleEdit,100);
+    setTimeout(fixDoubleEdit,500);
+  },true);
+})();
+  </script>
 </body>
 </html>
