@@ -9386,5 +9386,95 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.printTitleFixReady)return;
+  window.printTitleFixReady=true;
+
+  function findSavedPanel(){
+    var found=null;
+    document.querySelectorAll("h1,h2,h3,h4").forEach(function(h){
+      if(h.textContent.trim().toLowerCase()==="saved payment & received"){
+        found=h.closest(".panel") || h.parentElement;
+      }
+    });
+    return found;
+  }
+
+  window.printPaymentReceived=function(){
+    var panel=findSavedPanel();
+    if(!panel)return;
+    var table=panel.querySelector("table");
+    if(!table)return;
+
+    var clone=table.cloneNode(true);
+    var totalPayment=0;
+    var totalReceived=0;
+    var hasPayment=false;
+    var hasReceived=false;
+
+    clone.querySelectorAll("tr").forEach(function(row,index){
+      var cells=row.querySelectorAll("th,td");
+      if(cells.length)cells[cells.length-1].remove();
+
+      row.querySelectorAll("th").forEach(function(th){
+        var t=th.textContent.trim().toLowerCase();
+        if(t.indexOf("payment")>-1 && t.indexOf("received")>-1)th.textContent="Type";
+        if(t.indexOf("doosra account")>-1)th.textContent="Party / Customer Account";
+        if(t.indexOf("cash / bank account")>-1)th.textContent="Our Account";
+      });
+
+      if(index===0 || row.querySelector("th"))return;
+      if(row.style.display==="none"){
+        row.remove();
+        return;
+      }
+
+      var td=row.querySelectorAll("td");
+      if(td.length>=7){
+        var type=td[2].textContent.trim().toLowerCase();
+        var amount=parseFloat(td[6].textContent.replace(/,/g,""))||0;
+        if(type==="payment"){
+          hasPayment=true;
+          totalPayment+=amount;
+        }
+        if(type==="received"){
+          hasReceived=true;
+          totalReceived+=amount;
+        }
+      }
+    });
+
+    var title="Payment & Received";
+    if(hasPayment && !hasReceived)title="Payment";
+    if(hasReceived && !hasPayment)title="Received";
+
+    var totals="";
+    if(hasPayment)totals+="Total Payment: "+totalPayment.toFixed(2)+" AED<br>";
+    if(hasReceived)totals+="Total Received: "+totalReceived.toFixed(2)+" AED";
+
+    var win=window.open("","_blank");
+    win.document.write(
+      "<html><head><title>"+title+"</title>"+
+      "<style>body{font-family:Arial,sans-serif;padding:20px;color:#0f172a}"+
+      "h2{text-align:center;margin-bottom:4px;font-size:24px}"+
+      "p{text-align:center;color:#475569;margin-top:0}"+
+      "table{width:100%;border-collapse:collapse;margin-top:16px}"+
+      "th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:13px}"+
+      "th{background:#14532d;color:#fff}"+
+      ".total{margin-top:16px;font-size:16px;font-weight:bold;text-align:right}"+
+      "</style></head><body>"+
+      "<h2>"+title+"</h2>"+
+      "<p>1000 - Cash On Hand</p>"+
+      clone.outerHTML+
+      '<div class="total">'+totals+"</div>"+
+      "</body></html>"
+    );
+    win.document.close();
+    win.focus();
+    setTimeout(function(){win.print();},500);
+  };
+})();
+  </script>
 </body>
 </html>
