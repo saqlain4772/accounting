@@ -9577,5 +9577,105 @@ document.addEventListener("DOMContentLoaded",function(){
   },true);
 })();
   </script>
+  <script>
+(function(){
+  if(window.ledgerRowPrintReady)return;
+  window.ledgerRowPrintReady=true;
+
+  window.printOneLedger=function(btn){
+    var row=btn.closest("tr");
+    if(!row)return;
+    var cells=row.querySelectorAll("td");
+    if(cells.length<7)return;
+
+    var date=cells[0].textContent.trim();
+    var ref=cells[1].textContent.trim();
+    var type=cells[2].textContent.trim();
+    var memo=cells[3].textContent.trim();
+    var debit=cells[4].textContent.trim();
+    var credit=cells[5].textContent.trim();
+    var amount=cells[6].textContent.trim();
+
+    var win=window.open("","_blank");
+    win.document.write(
+      "<html><head><title>"+type+" "+ref+"</title>"+
+      "<style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}"+
+      ".box{border:2px solid #14532d;border-radius:12px;padding:22px;max-width:650px;margin:auto}"+
+      "h2{text-align:center;margin:0 0 4px;font-size:26px;color:#14532d}"+
+      ".sub{text-align:center;color:#475569;margin-bottom:18px}"+
+      "table{width:100%;border-collapse:collapse}"+
+      "td{border:1px solid #cbd5e1;padding:11px;font-size:15px}"+
+      "td:first-child{font-weight:bold;background:#f0fdf4;width:42%}"+
+      ".amount{font-size:20px;font-weight:bold;color:#14532d}"+
+      ".sign{display:flex;justify-content:space-between;margin-top:42px;color:#475569}"+
+      "</style></head><body><div class='box'>"+
+      "<h2>"+type+"</h2>"+
+      "<div class='sub'>General Ledger Voucher</div>"+
+      "<table>"+
+      "<tr><td>Ref</td><td>"+ref+"</td></tr>"+
+      "<tr><td>Date</td><td>"+date+"</td></tr>"+
+      "<tr><td>Type</td><td>"+type+"</td></tr>"+
+      "<tr><td>Memo / Description</td><td>"+memo+"</td></tr>"+
+      "<tr><td>Debit Account</td><td>"+debit+"</td></tr>"+
+      "<tr><td>Credit Account</td><td>"+credit+"</td></tr>"+
+      "<tr><td>Amount</td><td class='amount'>"+amount+" AED</td></tr>"+
+      "</table>"+
+      "<div class='sign'><span>Prepared By</span><span>Signature</span></div>"+
+      "</div></body></html>"
+    );
+    win.document.close();
+    win.focus();
+    setTimeout(function(){win.print();},500);
+  };
+
+  function isLedgerPanel(btn){
+    var parent=btn.parentElement;
+    while(parent){
+      var h=parent.querySelector ? parent.querySelector("h1,h2,h3,h4") : null;
+      if(h){
+        var text=h.textContent.trim().toLowerCase();
+        if(text.indexOf("all general ledger")>-1)return true;
+        if(text==="saved payment & received")return false;
+      }
+      parent=parent.parentElement;
+    }
+    return false;
+  }
+
+  function addLedgerPrintButtons(){
+    document.querySelectorAll("table tr").forEach(function(row){
+      if(row.querySelector("th"))return;
+      if(row.querySelector(".ledger-print-btn"))return;
+
+      var deleteBtn=null;
+      var hasEdit=false;
+      row.querySelectorAll("button").forEach(function(b){
+        var t=b.textContent.trim().toLowerCase();
+        if(t==="delete")deleteBtn=b;
+        if(t==="edit")hasEdit=true;
+      });
+      if(!deleteBtn || !hasEdit)return;
+      if(!isLedgerPanel(deleteBtn))return;
+
+      var printBtn=document.createElement("button");
+      printBtn.type="button";
+      printBtn.className="ledger-print-btn";
+      printBtn.textContent="Print";
+      printBtn.style.cssText="background:#2563eb;color:#fff;border:none;border-radius:6px;padding:7px 12px;font-weight:bold;margin-top:4px;display:block;width:100%";
+      printBtn.onclick=function(){window.printOneLedger(printBtn);};
+
+      deleteBtn.parentNode.appendChild(printBtn);
+    });
+  }
+
+  addLedgerPrintButtons();
+  setInterval(addLedgerPrintButtons,1000);
+
+  document.addEventListener("click",function(){
+    setTimeout(addLedgerPrintButtons,100);
+    setTimeout(addLedgerPrintButtons,500);
+  },true);
+})();
+  </script>
 </body>
 </html>
