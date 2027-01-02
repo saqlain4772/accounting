@@ -13040,5 +13040,34 @@ setTimeout(hideOld,1200);
 setTimeout(hideOld,2800);
 })();
   </script>
+  <script>
+(function(){
+function hideOld2(){
+ var box=document.getElementById("odoo-create2");
+ function safeHide(el){
+  var p=el;
+  for(var i=0;i<4&&p;i++){
+   if(p.id==="odoo-create2")return;
+   if(box&&p.contains(box))return;
+   if(p.textContent.indexOf("Save & Post Invoice")>=0&&i>0)return;
+   p=p.parentElement;
+  }
+  el.style.display="none";
+ }
+ document.querySelectorAll("input,textarea,select,button,div,p,label").forEach(function(el){
+  if(box&&box.contains(el))return;
+  var t=(el.textContent||"").trim();
+  var ph=(el.placeholder||"").toLowerCase();
+  if(ph.indexOf("item description")>=0||ph.indexOf("qty")>=0||ph.indexOf("rate")>=0)safeHide(el.closest("div")||el);
+  if(el.children.length===0&&(t.indexOf("Item Line")===0||t==="Add Another Item"||t.indexOf("VAT Summary")===0||t.indexOf("Net Amount:")===0||t.indexOf("VAT (5%):")===0||t.indexOf("Gross Total:")===0)){
+   safeHide(el.closest("div")||el);
+  }
+ });
+}
+document.addEventListener("click",function(){setTimeout(hideOld2,800)});
+setTimeout(hideOld2,1300);
+setTimeout(hideOld2,3000);
+})();
+  </script>
 </body>
 </html>
