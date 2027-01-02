@@ -13847,5 +13847,29 @@ return t;
 };
 })();
   </script>
+  <script>
+window.totalsFor=function(name,from,to){
+var t={count:0,dr:0,cr:0,entries:[]};
+document.querySelectorAll('table').forEach(function(tb){
+var heads=[].slice.call(tb.querySelectorAll('th')).map(function(h){return h.textContent.trim();});
+if(heads.indexOf('Analytical Account')<0||heads.indexOf('JV #')<0)return;
+var ai=heads.indexOf('Analytical Account');
+tb.querySelectorAll('tr').forEach(function(r){
+if(!r.querySelector('td')||!/JV-/.test(r.textContent))return;
+var c=[].slice.call(r.children);
+var sel=c[ai]?c[ai].querySelector('select'):null;
+var chosen=sel?sel.options[sel.selectedIndex].text.trim():(c[ai]?c[ai].textContent.trim():'');
+if(chosen!==name)return;
+var amt=parseFloat(String(c[c.length-2].textContent).replace(/[^0-9.]/g,''))||0;
+if(!amt)return;
+t.count++;
+t.dr+=amt;
+t.cr+=amt;
+t.entries.push({date:c[1].textContent.trim(),ref:c[0].textContent.trim(),detail:c[2].textContent.trim(),dr:'5000',cr:'4000',amount:amt,analytic:name});
+});
+});
+return t;
+};
+  </script>
 </body>
 </html>
