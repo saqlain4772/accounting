@@ -13834,5 +13834,18 @@ kids[i].textContent=values[label];
 setInterval(allAnalyticTotals,800);
 document.addEventListener('click',function(){setTimeout(allAnalyticTotals,1500);});
   </script>
+  <script>
+(function(){
+var oldTotals2=window.totalsFor;
+if(!oldTotals2)return;
+window.totalsFor=function(name,from,to){
+var t=oldTotals2(name,from,to);
+if(t&&t.count>0)return t;
+var all=oldTotals2(name);
+if(all&&all.count>0)return all;
+return t;
+};
+})();
+  </script>
 </body>
 </html>
