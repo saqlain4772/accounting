@@ -13069,42 +13069,5 @@ setTimeout(hideOld2,1300);
 setTimeout(hideOld2,3000);
 })();
   </script>
-  <script>
-(function(){
-function fixOld3(){
- var box=document.getElementById("odoo-create2");
- if(!box)return;
- document.querySelectorAll("select,input").forEach(function(el){
-  if(box.contains(el))return;
-  var txt=(el.textContent||"")+(el.value||"");
-  if(txt.indexOf("Al Noor")>=0||txt.indexOf("Credit Invoice")>=0||/2027-/.test(el.value||"")){
-   var wrap=el.closest("div");
-   if(wrap&&!box.contains(wrap)){
-    wrap.style.cssText="display:block;margin:8px 0";
-    box.insertBefore(wrap,box.children[1]);
-   }
-  }
- });
- var parent=box.parentElement;
- if(parent){
-  var after=false;
-  Array.prototype.forEach.call(parent.children,function(child){
-   if(child===box){after=true;return}
-   if(after&&child.textContent.indexOf("Sales Invoices")<0&&child.textContent.indexOf("INV-1001")<0){
-    child.style.display="none";
-   }
-  });
- }
- document.querySelectorAll("button,div,p").forEach(function(el){
-  if(box.contains(el))return;
-  var t=el.textContent.trim();
-  if(t==="+ Add Item Line"||t.indexOf("Net: AED")===0)el.style.display="none";
- });
-}
-document.addEventListener("click",function(){setTimeout(fixOld3,900)});
-setTimeout(fixOld3,1400);
-setTimeout(fixOld3,3200);
-})();
-  </script>
 </body>
 </html>
