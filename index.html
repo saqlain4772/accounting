@@ -12707,5 +12707,27 @@ function addMenu(){
 setInterval(addMenu,900);
 })();
   </script>
+  <style>
+#customer-reporting-btn{display:none !important}
+#cash-setting-box{max-width:320px}
+</style>
+<script>
+(function(){
+function addSmallButton(){
+ if(document.getElementById("customer-reporting-btn2"))return;
+ var btn=document.createElement("button");
+ btn.id="customer-reporting-btn2";
+ btn.textContent="Customer Reporting";
+ btn.style.cssText="position:fixed;right:12px;bottom:18px;z-index:99998;background:#1d4ed8;color:#fff;border:0;padding:13px 16px;border-radius:25px;font-size:15px;font-weight:bold;box-shadow:0 3px 10px rgba(0,0,0,.35);width:auto;height:auto";
+ btn.onclick=function(){
+  var old=document.getElementById("customer-reporting-btn");
+  if(old)old.click();
+  else alert("Customer Reporting load ho raha hai, 2 second baad dobara dabao");
+ };
+ document.body.appendChild(btn);
+}
+setInterval(addSmallButton,700);
+})();
+</script>
 </body>
 </html>
