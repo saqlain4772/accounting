@@ -13562,5 +13562,34 @@ setTimeout(dateDMY,8000);
 setInterval(dateDMY,2000);
 document.addEventListener('click',function(){setTimeout(dateDMY,1000);});
   </script>
+  <script>
+function fixDateBox(){
+document.querySelectorAll('input[type="date"]').forEach(function(inp){
+var wrap=inp.parentElement;
+if(!wrap)return;
+wrap.style.cssText='position:relative;display:block;width:100%;height:38px';
+inp.style.cssText='position:absolute;left:0;top:0;width:100%;height:38px;opacity:0;z-index:2';
+var show=wrap.querySelector('.dmy-show');
+if(!show){
+show=document.createElement('span');
+show.className='dmy-show';
+wrap.appendChild(show);
+}
+var m=String(inp.value||'').match(/^(\d{4})-(\d{2})-(\d{2})/);
+show.textContent=m?m[3]+'-'+m[2]+'-'+m[1]:'dd-mm-yyyy';
+show.style.cssText='position:absolute;left:0;top:0;width:100%;height:38px;box-sizing:border-box;border:1px solid #999;border-radius:6px;background:#fff;color:#111;font-size:13px;padding:9px 8px;z-index:1;pointer-events:none';
+});
+document.querySelectorAll('td,th,div,span,p').forEach(function(e){
+if(e.children.length)return;
+var t=e.textContent;
+var nt=t.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3-$2-$1');
+if(nt!==t)e.textContent=nt;
+});
+}
+setInterval(fixDateBox,1500);
+setTimeout(fixDateBox,8500);
+document.addEventListener('click',function(){setTimeout(fixDateBox,600);});
+document.addEventListener('change',function(){setTimeout(fixDateBox,300);});
+  </script>
 </body>
 </html>
