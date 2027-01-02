@@ -12902,5 +12902,120 @@ function buildForm(){
  "<p><b>Payment Reference:</b> "+nextInvNo()+"<br>Delivery Date <input type='date' id='new-delivery' style='padding:8px'> Due Date <input type='date' id='new-due' style='padding:8px'><br>Journal <b>Customer Invoices</b> &nbsp; Currency <b style='color:#287a8c'>AED</b></p>"+
  "<b>Invoice Lines</b> &nbsp; <span style='color:#287a8c'>Journal Items</span> &nbsp; <span style='color:#287a8c'>Other Info</span><hr>"+
    </script>
+  <script>
+(function(){
+function money(n){return Number(n||0).toFixed(2)}
+function extraMap(){try{return JSON.parse(localStorage.getItem("invoiceExtra")||"{}")}catch(e){return{}}}
+function nextInvNo(){
+ var max=1000;
+ for(var i=0;i<localStorage.length;i++){
+  var m=(localStorage.getItem(localStorage.key(i))||"").match(/INV-(\d+)/g)||[];
+  m.forEach(function(x){max=Math.max(max,parseInt(x.slice(4)))});
+ }
+ return "INV-"+(max+1);
+}
+function getLines(){
+ var arr=[];
+ document.querySelectorAll(".odoo-line2").forEach(function(r){
+  var q=parseFloat(r.querySelector(".q").value)||0,p=parseFloat(r.querySelector(".p").value)||0;
+  arr.push({product:r.querySelector(".prod").value,label:r.querySelector(".lab").value,account:r.querySelector(".acc").value,qty:q,uom:r.querySelector(".uom").value,price:p,vat:q*p*0.05,excl:q*p});
+ });
+ return arr;
+}
+function calc(){
+ var net=0;
+ document.querySelectorAll(".odoo-line2").forEach(function(r){
+  var q=parseFloat(r.querySelector(".q").value)||0,p=parseFloat(r.querySelector(".p").value)||0;
+  r.querySelector(".vat").textContent=money(q*p*0.05);
+  r.querySelector(".excl").textContent=money(q*p);
+  net+=q*p;
+ });
+ var t=document.getElementById("odoo-total2");
+ if(t)t.innerHTML="Untaxed Amount: <b>"+money(net)+" AED</b><br>VAT 5%: "+money(net*0.05)+" AED<br>Total: <b style='font-size:20px'>"+money(net*1.05)+" AED</b>";
+}
+function addLine(){
+ var body=document.getElementById("odoo-body2");if(!body)return;
+ var tr=document.createElement("tr");tr.className="odoo-line2";
+ tr.innerHTML="<td><input class='prod' placeholder='Product' style='width:120px;padding:8px'></td><td><input class='lab' placeholder='Label' style='width:140px;padding:8px'></td><td><input class='acc' value='500001 Sales' style='width:120px;padding:8px'></td><td><input class='q' type='number' value='1' style='width:65px;padding:8px'></td><td><select class='uom' style='padding:8px'><option>Units</option><option>Trip</option><option>Container</option></select></td><td><input class='p' type='number' placeholder='0.00' style='width:95px;padding:8px'></td><td>5% DB</td><td class='vat'>0.00</td><td class='excl'>0.00</td>";
+ body.appendChild(tr);
+ tr.querySelectorAll("input").forEach(function(el){el.oninput=calc});
+ calc();
+}
+function buildCreate(){
+ if(document.getElementById("odoo-create2"))return;
+ var target=null;
+ document.querySelectorAll("h1,h2,h3,div").forEach(function(el){
+  if(el.children.length===0&&el.textContent.trim().indexOf("Create Multi-Item Tax Invoice")===0)target=el;
+ });
+ if(!target)return;
+ target.textContent="Customer Invoice";
+ var box=document.createElement("div");box.id="odoo-create2";
+ box.style.cssText="background:#fff;border:1px solid #ddd;padding:16px;margin:12px 0;font-family:Arial;line-height:2.1";
+ box.innerHTML="<div style='display:flex;gap:6px;flex-wrap:wrap'><span style='background:#5b8aa6;color:#fff;padding:9px 14px'>Send & Print</span><span style='border:1px solid #ccc;padding:9px 14px'>Preview</span><span style='border:1px solid #ccc;padding:9px 14px'>Credit Note</span><span style='border:1px solid #ccc;padding:9px 14px'>Reset to Draft</span><span style='margin-left:auto;background:#e5e7eb;padding:9px'>Draft <b>Posted</b></span></div>"+
+ "<h2>"+nextInvNo()+"</h2><p><b>Payment Reference:</b> "+nextInvNo()+"<br>Delivery Date <input type='date' id='del2' style='padding:8px'> Due Date <input type='date' id='due2' style='padding:8px'><br>Journal <b>Customer Invoices</b> Currency <b style='color:#287a8c'>AED</b></p>"+
+ "<b>Invoice Lines</b> <span style='color:#287a8c'>Journal Items</span> <span style='color:#287a8c'>Other Info</span><hr>"+
+ "<div style='overflow:auto'><table style='min-width:950px;border-collapse:collapse'><tr><th>Product</th><th>Label</th><th>Account</th><th>Quantity</th><th>UoM</th><th>Price</th><th>Taxes</th><th>VAT Amount</th><th>Tax excl.</th></tr><tbody id='odoo-body2'></tbody></table></div>"+
+ "<button type='button' id='add-line2' style='color:#287a8c;background:none;border:0;padding:10px 0'>Add a line</button>"+
+ "<textarea id='notes2' rows='4' style='width:100%;padding:10px' placeholder='DRIVER NAME:&#10;CONTAINER NO:&#10;FROM: TO:'></textarea>"+
+ "<div id='odoo-total2' style='text-align:right;line-height:1.9'></div>"+
+ "<p style='color:#666'>Customer aur Invoice Date upar wale purane khano me select karo, phir neeche wala Generate button dabao.</p>";
+ target.parentNode.insertBefore(box,target.nextSibling);
+ document.getElementById("add-line2").onclick=addLine;
+ addLine();
+ document.querySelectorAll("button").forEach(function(b){
+  if(/generate|create invoice|save/i.test(b.textContent)&&!b.dataset.odooSave){
+   b.dataset.odooSave="yes";
+   b.addEventListener("click",function(){
+    var lines=getLines(),first=lines[0]||{};
+    var extra=extraMap();
+    extra[nextInvNo()]={deliveryDate:document.getElementById("del2").value,dueDate:document.getElementById("due2").value,notes:document.getElementById("notes2").value,items:lines};
+    localStorage.setItem("invoiceExtra",JSON.stringify(extra));
+    document.querySelectorAll("input,textarea").forEach(function(el){
+     var ph=(el.placeholder||"").toLowerCase();
+     if(ph.indexOf("description")>=0||ph.indexOf("item")>=0)el.value=(first.product||"Sales")+(first.label?" - "+first.label:"");
+     if(ph.indexOf("qty")>=0||ph.indexOf("quantity")>=0)el.value=first.qty||1;
+     if(ph.indexOf("rate")>=0||ph.indexOf("price")>=0)el.value=first.price||0;
+    });
+   },true);
+  }
+ });
+}
+function openInvoice(r){
+ var c=r.querySelectorAll("td"),invNo=c[0].textContent.trim();
+ var total=parseFloat(c[5].textContent.replace(/[^0-9.]/g,""))||0;
+ var ex=extraMap()[invNo]||{};
+ var items=ex.items&&ex.items.length?ex.items:[{product:"Sales",label:"Sales",account:"500001 Sales",qty:1,uom:"Units",price:total/1.05,vat:total-total/1.05,excl:total/1.05}];
+ var net=0,vat=0,rows="";
+ items.forEach(function(it){net+=Number(it.excl||0);vat+=Number(it.vat||0);
+  rows+="<tr><td style='color:#287a8c'>"+it.product+"</td><td>"+it.label+"</td><td>"+it.account+"</td><td>"+Number(it.qty).toFixed(2)+"</td><td>"+it.uom+"</td><td class='r'>"+money(it.price)+"</td><td>5% DB</td><td class='r'>"+money(it.vat)+" AED</td><td class='r'>"+money(it.excl)+" AED</td></tr>";});
+ total=net+vat;
+ var map={};try{map=JSON.parse(localStorage.getItem("partialPayments")||"{}")}catch(e){}
+ var p=map[invNo]||{},paid=p.paid!==undefined?p.paid:(c[6].textContent.toUpperCase().indexOf("PAID")>=0?total:0),due=total-paid;
+ var status=due<=0?"PAID":(paid>0?"PARTIAL":"UNPAID");
+ var w=window.open("","_blank");
+ w.document.write("<html><head><title>"+invNo+"</title><style>body{font-family:Arial;padding:25px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:10px;text-align:left}.r{text-align:right}</style></head><body>"+
+ "<button onclick='window.print()' style='background:#5b8aa6;color:#fff;border:0;padding:10px 16px'>Send & Print</button> <button style='padding:10px 16px'>Preview</button> <button style='padding:10px 16px'>Credit Note</button> <button style='padding:10px 16px'>Reset to Draft</button><span style='float:right;background:#e5e7eb;padding:10px'>Draft <b>Posted</b></span>"+
+ "<div style='position:relative;margin-top:30px'><div style='position:absolute;right:0;background:#1da33a;color:#fff;font-weight:bold;padding:8px 25px'>"+status+"</div><div>Customer Invoice</div><h1>"+invNo+"</h1>"+
+ "<p><b>Customer:</b> <span style='color:#287a8c'>"+c[2].textContent.trim()+"</span><br><b>Invoice Date:</b> "+c[1].textContent.trim()+"<br><b>Delivery Date:</b> "+(ex.deliveryDate||c[1].textContent.trim())+"<br><b>Due Date:</b> "+(ex.dueDate||c[1].textContent.trim())+"<br><b>Payment Reference:</b> "+invNo+"<br><b>Journal:</b> Customer Invoices <b>Currency:</b> AED</p>"+
+ "<b>Invoice Lines</b> <span style='color:#287a8c'>Journal Items</span> <span style='color:#287a8c'>Other Info</span><hr>"+
+ "<div style='overflow:auto'><table style='min-width:900px'><tr><th>Product</th><th>Label</th><th>Account</th><th>Quantity</th><th>UoM</th><th class='r'>Price</th><th>Taxes</th><th class='r'>VAT Amount</th><th class='r'>Tax excl.</th></tr>"+rows+"</table></div>"+
+ "<p style='white-space:pre-line;font-style:italic'>"+(ex.notes||"")+"</p>"+
+ "<div style='text-align:right;line-height:2'>Untaxed Amount: <b>"+money(net)+" AED</b><br>VAT 5%: "+money(vat)+" AED<br>Total: <b style='font-size:20px'>"+money(total)+" AED</b><br>Paid: "+money(paid)+" AED<br>Amount Due: <b>"+money(due)+" AED</b></div></div></body></html>");
+ w.document.close();
+}
+function makeClickable(){
+ document.querySelectorAll("tr").forEach(function(r){
+  var c=r.querySelectorAll("td");
+  if(c.length<7||c[0].textContent.trim().indexOf("INV-")!==0||c[0].dataset.odooClick)return;
+  c[0].dataset.odooClick="yes";
+  c[0].style.cssText="color:#287a8c;font-weight:bold;text-decoration:underline;cursor:pointer";
+  c[0].onclick=function(){openInvoice(r)};
+ });
+}
+function run(){buildCreate();makeClickable()}
+document.addEventListener("click",function(){setTimeout(run,600)});
+setTimeout(run,1000);setTimeout(run,2500);
+})();
+  </script>
 </body>
 </html>
