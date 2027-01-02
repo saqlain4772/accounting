@@ -13320,5 +13320,36 @@ setTimeout(fixJV3,1100);
 setTimeout(fixJV3,2500);
 document.addEventListener('click',function(){setTimeout(fixJV3,900);});
   </script>
+  <script>
+(function(){
+var clean=null;
+document.querySelectorAll('table').forEach(function(t){
+var heads=[].slice.call(t.querySelectorAll('th'));
+if(heads.some(function(h){return h.textContent.indexOf('JV')>-1;})&&heads.some(function(h){return h.textContent.indexOf('Memo')>-1;})){
+clean=t.innerHTML;
+}
+});
+window.addAnalyticalCol=function(){};
+window.showAnalyticalCol=function(){};
+window.fixAnalytical=function(){};
+window.analyticalSelect=function(){};
+window.fixJVTable=function(){};
+window.fixJV2=function(){};
+window.fixJV3=function(){};
+var n=0;
+var timer=setInterval(function(){
+n++;
+document.querySelectorAll('table').forEach(function(t){
+var heads=[].slice.call(t.querySelectorAll('th'));
+if(clean&&heads.some(function(h){return h.textContent.indexOf('Analytical Account')>-1;})){
+t.innerHTML=clean;
+t.removeAttribute('style');
+if(t.parentElement)t.parentElement.removeAttribute('style');
+}
+});
+if(n>10)clearInterval(timer);
+},500);
+})();
+  </script>
 </body>
 </html>
