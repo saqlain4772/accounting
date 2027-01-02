@@ -13796,5 +13796,43 @@ return t;
 };
 })();
   </script>
+  <script>
+function allAnalyticTotals(){
+var entries=0,debit=0,credit=0,found=false;
+document.querySelectorAll('table').forEach(function(tb){
+var heads=[].slice.call(tb.querySelectorAll('th')).map(function(h){return h.textContent.trim().toLowerCase();});
+if(heads.indexOf('naam')<0||heads.indexOf('entries')<0)return;
+var ei=heads.indexOf('entries');
+var di=heads.findIndex(function(h){return h.indexOf('debit')>=0;});
+var ci=heads.findIndex(function(h){return h.indexOf('credit')>=0;});
+tb.querySelectorAll('tr').forEach(function(r){
+if(!r.querySelector('td'))return;
+var c=[].slice.call(r.children);
+entries+=parseFloat(c[ei].textContent)||0;
+debit+=parseFloat(String(c[di].textContent).replace(/[^0-9.]/g,''))||0;
+credit+=parseFloat(String(c[ci].textContent).replace(/[^0-9.]/g,''))||0;
+found=true;
+});
+});
+if(!found)return;
+var values={'ENTRIES':String(entries),'INCOME':'AED '+credit.toFixed(2),'EXPENSE':'AED '+debit.toFixed(2),'PROFIT':'AED '+(credit-debit).toFixed(2)};
+var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+while(walker.nextNode()){
+var n=walker.currentNode;
+var label=n.nodeValue.trim();
+if(values[label]===undefined||!n.parentElement)continue;
+var box=n.parentElement.parentElement;
+if(!box)continue;
+var kids=[].slice.call(box.children);
+for(var i=0;i<kids.length;i++){
+if(kids[i]!==n.parentElement&&kids[i].children.length===0){
+kids[i].textContent=values[label];
+}
+}
+}
+}
+setInterval(allAnalyticTotals,800);
+document.addEventListener('click',function(){setTimeout(allAnalyticTotals,1500);});
+  </script>
 </body>
 </html>
