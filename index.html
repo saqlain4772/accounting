@@ -13643,5 +13643,47 @@ setInterval(fixAnalyticalSummary,1800);
 setTimeout(fixAnalyticalSummary,9000);
 document.addEventListener('click',function(){setTimeout(fixAnalyticalSummary,1600);});
   </script>
+  <script>
+function fixCards(){
+var reportTable=null;
+document.querySelectorAll('table').forEach(function(t){
+var heads=[].slice.call(t.querySelectorAll('th')).map(function(h){return h.textContent.trim();});
+if(heads.indexOf('Ref')>-1&&heads.indexOf('Detail')>-1)reportTable=t;
+});
+if(!reportTable)return;
+var rows=[].slice.call(reportTable.querySelectorAll('tr')).filter(function(r){
+return r.querySelector('td')&&/JV-/.test(r.textContent);
+});
+if(!rows.length)return;
+var total=0;
+rows.forEach(function(r){
+var c=[].slice.call(r.children);
+total+=parseFloat(String(c[c.length-1].textContent).replace(/[^0-9.]/g,''))||0;
+});
+var values={
+'ENTRIES':String(rows.length),
+'INCOME':'AED 0.00',
+'EXPENSE':'AED '+total.toFixed(2),
+'PROFIT':'AED '+(-total).toFixed(2)
+};
+Object.keys(values).forEach(function(label){
+document.querySelectorAll('div,span,p').forEach(function(e){
+if(e.children.length||e.textContent.trim()!==label)return;
+var box=e;
+for(var i=0;i<4&&box;i++){
+var found=null;
+box.querySelectorAll('div,span,p').forEach(function(x){
+if(x!==e&&x.children.length===0&&/^(AED\s*)?-?[\d,]+\.\d{2}$|^\d+$/.test(x.textContent.trim()))found=x;
+});
+if(found){found.textContent=values[label];return;}
+box=box.parentElement;
+}
+});
+});
+}
+setInterval(fixCards,1200);
+setTimeout(fixCards,9500);
+document.addEventListener('click',function(){setTimeout(fixCards,1700);});
+  </script>
 </body>
 </html>
