@@ -13082,5 +13082,35 @@ setTimeout(showAnalytical,500);
 setTimeout(showAnalytical,1500);
 document.addEventListener('click',function(){setTimeout(showAnalytical,300);});
   </script>
+  <script>
+function addAnalyticalCol(){
+document.querySelectorAll('table').forEach(function(t){
+var heads=[].slice.call(t.querySelectorAll('th'));
+var memo=heads.findIndex(function(h){return h.textContent.trim()==='Memo';});
+if(memo<0 || heads.some(function(h){return h.textContent.indexOf('Analytical')>-1;}))return;
+var th=document.createElement('th');th.textContent='Analytical Account';
+heads[memo].after(th);
+t.querySelectorAll('tbody tr, tr').forEach(function(r){
+var cells=r.querySelectorAll('td');if(cells.length<=memo)return;
+var jv=cells[0].textContent.replace(/\s+/g,'');
+var val='-';
+try{
+Object.keys(localStorage).forEach(function(k){
+var s=localStorage.getItem(k)||'';
+if(s.indexOf(jv.replace('JV-',''))>-1){
+var m=s.match(/analytical[^,}\]]*[:=]\s*"?([^",}\]]+)/i);
+if(m && m[1] && m[1]!=='None')val=m[1];
+}
+});
+}catch(e){}
+var td=document.createElement('td');td.textContent=val;
+cells[memo].after(td);
+});
+});
+}
+setTimeout(addAnalyticalCol,600);
+setTimeout(addAnalyticalCol,1600);
+document.addEventListener('click',function(){setTimeout(addAnalyticalCol,400);});
+  </script>
 </body>
 </html>
