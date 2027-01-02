@@ -13403,5 +13403,64 @@ if(t.parentElement)t.parentElement.style.overflowX='auto';
 setTimeout(addAnalyticalClean,6500);
 document.addEventListener('click',function(){setTimeout(addAnalyticalClean,900);});
   </script>
+  <script>
+function analyticalReport(){
+var saved={};
+try{saved=JSON.parse(localStorage.getItem('analyticalJV')||'{}');}catch(e){}
+var reportTable=null,jvTable=null;
+document.querySelectorAll('table').forEach(function(t){
+var heads=[].slice.call(t.querySelectorAll('th')).map(function(h){return h.textContent.trim();});
+if(heads.indexOf('Ref')>-1&&heads.indexOf('Detail')>-1)reportTable=t;
+if(heads.some(function(h){return h.indexOf('JV')>-1;})&&heads.indexOf('Memo')>-1)jvTable=t;
+});
+if(!reportTable||!jvTable)return;
+var reportSel=null;
+document.querySelectorAll('select').forEach(function(s){
+if(s.closest('table'))return;
+if(/PR\d+/.test(s.options[s.selectedIndex]?s.options[s.selectedIndex].text:''))reportSel=s;
+});
+if(!reportSel)return;
+var code=(reportSel.options[reportSel.selectedIndex].text.match(/PR\d+/)||[])[0];
+if(!code)return;
+var rows=[];
+jvTable.querySelectorAll('tr').forEach(function(r){
+var c=[].slice.call(r.children);
+if(!c.length||c[0].tagName!=='TD')return;
+var jv=c[0].textContent.trim();
+var sel=r.querySelector('select');
+var val=sel?sel.options[sel.selectedIndex].text:(saved[jv]||'');
+if(val.indexOf(code)<0 && String(saved[jv]||'').indexOf(code)<0)return;
+rows.push([c[1].textContent.trim(),jv,c[2].textContent.trim(),c[4].textContent.trim(),c[5].textContent.trim(),c[6].textContent.trim()]);
+});
+var body=reportTable.querySelector('tbody')||reportTable;
+[].slice.call(reportTable.querySelectorAll('tr')).forEach(function(r){
+if(r.querySelector('td'))r.remove();
+});
+if(!rows.length){
+var tr=document.createElement('tr');
+tr.innerHTML='<td colspan="6">Is Analytical Account me is date me koi entry not available</td>';
+body.appendChild(tr);
+return;
+}
+rows.forEach(function(row){
+var tr=document.createElement('tr');
+row.forEach(function(v){
+var td=document.createElement('td');
+td.textContent=v;td.style.cssText='padding:5px;font-size:11px;word-break:break-word';
+tr.appendChild(td);
+});
+body.appendChild(tr);
+});
+document.querySelectorAll('div').forEach(function(d){
+if(d.children.length===0&&d.textContent.trim()==='ENTRIES'){
+var n=d.parentElement.querySelector('div:last-child');
+if(n)n.textContent=rows.length;
+}
+});
+}
+setTimeout(analyticalReport,7500);
+document.addEventListener('click',function(){setTimeout(analyticalReport,1200);});
+document.addEventListener('change',function(){setTimeout(analyticalReport,800);});
+  </script>
 </body>
 </html>
