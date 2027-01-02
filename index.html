@@ -12931,5 +12931,18 @@ function rescue(){
 setInterval(rescue,300);
 })();
 </script>
+  <script>
+(function(){
+function stopAll(){
+ for(var i=1;i<20000;i++){
+  clearInterval(i);
+  clearTimeout(i);
+ }
+ var box=document.getElementById("odoo-new-invoice");
+ if(box)box.remove();
+}
+setTimeout(stopAll,2500);
+})();
+  </script>
 </body>
 </html>
