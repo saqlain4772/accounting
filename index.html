@@ -13069,5 +13069,18 @@ setTimeout(hideOld2,1300);
 setTimeout(hideOld2,3000);
 })();
   </script>
+  <script>
+function showAnalytical(){
+document.querySelectorAll('label,div,span,th,td').forEach(function(e){
+if(e.children.length===0 && e.textContent.trim()==='Analytical Account'){
+var p=e;
+for(var i=0;i<6 && p;i++){p.style.display='';p.classList.remove('hidden');p=p.parentElement;}
+}
+});
+}
+setTimeout(showAnalytical,500);
+setTimeout(showAnalytical,1500);
+document.addEventListener('click',function(){setTimeout(showAnalytical,300);});
+  </script>
 </body>
 </html>
