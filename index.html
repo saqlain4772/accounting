@@ -13131,5 +13131,53 @@ setTimeout(showAnalyticalCol,600);
 setTimeout(showAnalyticalCol,1600);
 document.addEventListener('click',function(){setTimeout(showAnalyticalCol,400);});
   </script>
+  <script>
+function fixAnalytical(){
+var map={};
+function scan(o,depth){
+if(!o||depth>7||typeof o!=='object')return;
+try{
+var id=o.id||o.number||o.jv||o.jvNumber||o.name||'';
+var m=String(id).match(/JV-?(\d+)/i);
+var ana=o.analytical||o.analyticalAccount||o.analytical_ac||o.analytic||'';
+if(!ana && Array.isArray(o.lines)){
+for(var i=0;i<o.lines.length;i++){
+var l=o.lines[i];
+ana=l.analytical||l.analyticalAccount||l.analytical_ac||l.analytic||'';
+if(ana)break;
+}
+}
+if(m&&ana&&ana!=='None')map[m[1]]=(typeof ana==='object'?(ana.name||ana.code||''):ana);
+Object.keys(o).forEach(function(k){scan(o[k],depth+1);});
+}catch(e){}
+}
+try{Object.keys(localStorage).forEach(function(k){
+try{scan(JSON.parse(localStorage.getItem(k)),0);}catch(e){}
+});}catch(e){}
+Object.keys(window).forEach(function(k){
+if(/journal|voucher|entries|jv|state|data/i.test(k)){
+try{scan(window[k],0);}catch(e){}
+}
+});
+document.querySelectorAll('table').forEach(function(t){
+var heads=[].slice.call(t.querySelectorAll('th'));
+var idx=heads.findIndex(function(h){return h.textContent.indexOf('Analytical')>-1;});
+if(idx<0||!heads.some(function(h){return h.textContent.indexOf('JV')>-1;}))return;
+t.style.cssText='display:table;width:100%;font-size:11px;table-layout:auto';
+if(t.parentElement)t.parentElement.style.overflowX='auto';
+heads.forEach(function(h){h.style.cssText='display:table-cell;padding:4px;word-break:break-word';});
+t.querySelectorAll('tr').forEach(function(r){
+[].slice.call(r.children).forEach(function(c){c.style.cssText='display:table-cell;padding:4px;word-break:break-word;vertical-align:top';});
+var first=r.children[0];if(!first)return;
+var mm=first.textContent.match(/(\d+)/);
+var cell=r.children[idx];
+if(mm&&cell&&first.tagName==='TD')cell.textContent=map[mm[1]]||'-';
+});
+});
+}
+setTimeout(fixAnalytical,700);
+setTimeout(fixAnalytical,1800);
+document.addEventListener('click',function(){setTimeout(fixAnalytical,500);});
+  </script>
 </body>
 </html>
