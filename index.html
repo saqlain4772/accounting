@@ -13224,5 +13224,31 @@ setTimeout(analyticalSelect,800);
 setTimeout(analyticalSelect,1900);
 document.addEventListener('click',function(){setTimeout(analyticalSelect,600);});
   </script>
+  <script>
+window.fixAnalytical=function(){};
+window.addAnalyticalCol=function(){};
+function fixJVTable(){
+document.querySelectorAll('table').forEach(function(t){
+var heads=[].slice.call(t.querySelectorAll('th'));
+if(!heads.some(function(h){return h.textContent.indexOf('JV')>-1;}))return;
+if(!heads.some(function(h){return h.textContent.indexOf('Analytical Account')>-1;}))return;
+t.style.cssText='display:table;width:100%;min-width:780px;font-size:11px;border-collapse:collapse';
+var p=t.parentElement;
+if(p)p.style.cssText='overflow-x:auto;width:100%';
+heads.forEach(function(h){h.style.cssText='display:table-cell;padding:5px;white-space:nowrap;text-align:left';});
+t.querySelectorAll('tr').forEach(function(r){
+[].slice.call(r.children).forEach(function(c){
+c.style.cssText='display:table-cell;padding:5px;vertical-align:top;word-break:break-word';
+});
+var sel=r.querySelector('select');
+if(sel)sel.style.cssText='width:135px;font-size:11px;padding:3px';
+});
+});
+if(typeof analyticalSelect==='function')analyticalSelect();
+}
+setTimeout(fixJVTable,900);
+setTimeout(fixJVTable,2100);
+document.addEventListener('click',function(){setTimeout(fixJVTable,700);});
+  </script>
 </body>
 </html>
