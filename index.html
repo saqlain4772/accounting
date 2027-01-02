@@ -12821,5 +12821,102 @@ function addButton(){
 setInterval(addButton,900);
 })();
   </script>
+  <style>.open-invoice-btn{display:none !important}</style>
+<script>
+(function(){
+function money(n){return Number(n||0).toFixed(2)}
+function nextInvNo(){
+ var max=1000;
+ for(var i=0;i<localStorage.length;i++){
+  var s=localStorage.getItem(localStorage.key(i))||"";
+  var m=s.match(/INV-(\d+)/g)||[];
+  m.forEach(function(x){max=Math.max(max,parseInt(x.slice(4)))});
+ }
+ return "INV-"+(max+1);
+}
+function linesData(){
+ var arr=[];
+ document.querySelectorAll(".odoo-line").forEach(function(r){
+  var q=parseFloat(r.querySelector(".l-qty").value)||0;
+  var price=parseFloat(r.querySelector(".l-price").value)||0;
+  arr.push({product:r.querySelector(".l-product").value,label:r.querySelector(".l-label").value,account:r.querySelector(".l-account").value,qty:q,uom:r.querySelector(".l-uom").value,price:price,tax:"5% DB",vat:q*price*0.05,excl:q*price});
+ });
+ return arr;
+}
+function calc(){
+ var net=0;
+ document.querySelectorAll(".odoo-line").forEach(function(r){
+  var q=parseFloat(r.querySelector(".l-qty").value)||0;
+  var price=parseFloat(r.querySelector(".l-price").value)||0;
+  r.querySelector(".l-vat").textContent=money(q*price*0.05);
+  r.querySelector(".l-excl").textContent=money(q*price);
+  net+=q*price;
+ });
+ var t=document.getElementById("odoo-totals");
+ if(t)t.innerHTML="Untaxed Amount: <b>"+money(net)+" AED</b><br>VAT 5%: "+money(net*0.05)+" AED<br>Total: <b style='font-size:20px'>"+money(net*1.05)+" AED</b>";
+ syncOldForm();
+}
+function syncOldForm(){
+ var first=linesData()[0];if(!first)return;
+ document.querySelectorAll("input,textarea").forEach(function(el){
+  var ph=(el.placeholder||"").toLowerCase();
+  if(ph.indexOf("description")>=0||ph.indexOf("item")>=0)el.value=first.product+(first.label?" - "+first.label:"");
+  if(ph.indexOf("qty")>=0||ph.indexOf("quantity")>=0)el.value=first.qty;
+  if(ph.indexOf("rate")>=0||ph.indexOf("price")>=0)el.value=first.price;
+  el.dispatchEvent(new Event("input",{bubbles:true}));
+ });
+}
+function addLine(){
+ var body=document.getElementById("odoo-lines-body");if(!body)return;
+ var tr=document.createElement("tr");tr.className="odoo-line";
+ tr.innerHTML="<td><input class='l-product' placeholder='Product' style='width:130px;padding:8px'></td>"+
+ "<td><input class='l-label' placeholder='Label' style='width:150px;padding:8px'></td>"+
+ "<td><input class='l-account' value='500001 Sales' style='width:130px;padding:8px'></td>"+
+ "<td><input class='l-qty' type='number' value='1' style='width:70px;padding:8px'></td>"+
+ "<td><select class='l-uom' style='padding:8px'><option>Units</option><option>Trip</option><option>Container</option><option>KG</option></select></td>"+
+ "<td><input class='l-price' type='number' placeholder='0.00' style='width:100px;padding:8px'></td>"+
+ "<td><span style='background:#ddd;border-radius:10px;padding:3px 8px'>5% DB</span></td>"+
+ "<td class='l-vat'>0.00</td><td class='l-excl'>0.00</td>";
+ body.appendChild(tr);
+ tr.querySelectorAll("input,select").forEach(function(el){el.oninput=calc});
+ calc();
+}
+function saveExtra(){
+ var invNo=nextInvNo();
+ var extra={};
+ try{extra=JSON.parse(localStorage.getItem("invoiceExtra")||"{}")}catch(e){}
+ extra[invNo]={deliveryDate:document.getElementById("new-delivery").value,dueDate:document.getElementById("new-due").value,journal:"Customer Invoices",notes:document.getElementById("new-notes").value,items:linesData()};
+ localStorage.setItem("invoiceExtra",JSON.stringify(extra));
+}
+function buildForm(){
+ if(document.getElementById("odoo-new-invoice"))return;
+ var target=null;
+ document.querySelectorAll("h1,h2,h3,div").forEach(function(el){
+  if(el.children.length===0&&(el.textContent.trim()==="Customer Invoice"||el.textContent.trim().indexOf("Create Multi-Item Tax Invoice")===0))target=el;
+ });
+ if(!target)return;
+ var old=document.getElementById("odoo-create-fields");if(old)old.remove();
+ var box=document.createElement("div");box.id="odoo-new-invoice";
+ box.style.cssText="background:#fff;padding:16px;margin:12px 0;border:1px solid #ddd;font-family:Arial;line-height:2.1";
+ box.innerHTML="<div style='display:flex;gap:6px;flex-wrap:wrap'><span style='background:#5b8aa6;color:#fff;padding:9px 14px;border-radius:4px'>Send & Print</span><span style='border:1px solid #ccc;padding:9px 14px'>Preview</span><span style='border:1px solid #ccc;padding:9px 14px'>Credit Note</span><span style='border:1px solid #ccc;padding:9px 14px'>Reset to Draft</span><span style='margin-left:auto;background:#e5e7eb;padding:9px'>Draft &nbsp; <b>Posted</b></span></div>"+
+ "<p><b>Payment Reference:</b> "+nextInvNo()+"<br>Delivery Date <input type='date' id='new-delivery' style='padding:8px'> Due Date <input type='date' id='new-due' style='padding:8px'><br>Journal <b>Customer Invoices</b> &nbsp; Currency <b style='color:#287a8c'>AED</b></p>"+
+ "<b>Invoice Lines</b> &nbsp; <span style='color:#287a8c'>Journal Items</span> &nbsp; <span style='color:#287a8c'>Other Info</span><hr>"+
+ "<div style='overflow:auto'><table style='border-collapse:collapse;min-width:950px'><thead><tr><th>Product</th><th>Label</th><th>Account</th><th>Quantity</th><th>UoM</th><th>Price</th><th>Taxes</th><th>VAT Amount</th><th>Tax excl.</th></tr></thead><tbody id='odoo-lines-body'></tbody></table></div>"+
+ "<button type='button' id='add-odoo-line' style='color:#287a8c;background:none;border:0;padding:10px 0'>Add a line</button>"+
+ "<br>Notes / Driver Detail<textarea id='new-notes' rows='4' style='width:100%;padding:10px' placeholder='DRIVER NAME:&#10;CONTAINER NO:&#10;FROM: TO:'></textarea>"+
+ "<div id='odoo-totals' style='text-align:right;line-height:1.9'></div>";
+ target.parentNode.insertBefore(box,target.nextSibling);
+ document.getElementById("add-odoo-line").onclick=addLine;
+ addLine();
+ document.querySelectorAll("button").forEach(function(b){
+  if(/generate|create invoice|save invoice/i.test(b.textContent)&&!b.dataset.extraSave){
+   b.dataset.extraSave="yes";
+   b.addEventListener("click",saveExtra,true);
+  }
+ });
+}
+setInterval(buildForm,900);
+})();
+</script>
 </body>
 </html>
