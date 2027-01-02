@@ -12757,5 +12757,69 @@ function addMenu22(){
 setInterval(addMenu22,700);
 })();
 </script>
+  <script>
+(function(){
+function getMap(){try{return JSON.parse(localStorage.getItem("partialPayments")||"{}")}catch(e){return{}}}
+function findInvoice(invNo){
+ var best=null;
+ for(var i=0;i<localStorage.length;i++){
+  var k=localStorage.key(i);if(k==="partialPayments")continue;
+  try{var d=JSON.parse(localStorage.getItem(k));
+   (function walk(o){if(!o||typeof o!=="object")return;
+    if(!Array.isArray(o)&&o.invNo===invNo)best=o;
+    Object.keys(o).forEach(function(x){walk(o[x])});})(d);
+  }catch(e){}
+ }return best||{};
+}
+function money(n){return Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2})+" AED"}
+function openInvoice(row){
+ var c=row.querySelectorAll("td");
+ var invNo=c[0].textContent.trim(),inv=findInvoice(invNo),p=getMap()[invNo]||{};
+ var total=Number(inv.total||p.total||0),net=Number(inv.net||total/1.05),vat=Number(inv.vat||total-net);
+ var paid=p.paid!==undefined?Number(p.paid):(String(inv.status||c[6].textContent).toUpperCase().indexOf("PAID")>=0?total:0);
+ var due=total-paid,status=due<=0?"PAID":(paid>0?"PARTIAL":"UNPAID");
+ var items=inv.items||inv.lines||[{product:inv.product||inv.description||"Sales",label:inv.label||inv.description||"Sales",qty:inv.qty||1,uom:inv.uom||"Units",price:net}];
+ var lines="";
+ items.forEach(function(it){
+  var qty=Number(it.qty||it.quantity||1),price=Number(it.price||it.rate||0),excl=qty*price;
+  lines+="<tr><td style='color:#287a8c'>"+(it.product||it.name||it.description||"Sales")+"</td><td></td><td>"+(it.label||it.description||it.product||"")+"</td><td>500001 Sales</td><td></td><td class='r'>"+qty.toFixed(2)+"</td><td>"+(it.uom||"Units")+"</td><td class='r'>"+price.toFixed(4)+"</td><td><span style='background:#ddd;border-radius:10px;padding:2px 7px'>5% DB</span></td><td class='r'>"+money(excl*0.05)+"</td><td class='r'>"+money(excl)+"</td></tr>";
+ });
+ var old=document.getElementById("odoo-invoice");if(old)old.remove();
+ var box=document.createElement("div");box.id="odoo-invoice";
+ box.style.cssText="position:fixed;inset:0;background:#f3f4f6;z-index:99999;overflow:auto;font-family:Arial;color:#222";
+ box.innerHTML=
+ "<div style='background:#fff;padding:10px;border-bottom:1px solid #ddd'><button onclick=\"document.getElementById('odoo-invoice').remove()\" style='padding:8px 14px'>New / Back</button> <span style='color:#287a8c'>Invoices</span><br><b>"+invNo+"</b></div>"+
+ "<div style='background:#f8f9fa;padding:10px;display:flex;gap:6px;flex-wrap:wrap'><button onclick='window.print()' style='background:#5b8aa6;color:#fff;border:0;padding:10px 14px;border-radius:4px'>Send & Print</button><button style='padding:10px 14px'>Preview</button><button style='padding:10px 14px'>Credit Note</button><button style='padding:10px 14px'>Reset to Draft</button><span style='margin-left:auto;background:#e5e7eb;padding:10px'>Draft &nbsp; <b>Posted</b></span></div>"+
+ "<div style='background:#fff;margin:12px;padding:22px;position:relative;overflow:hidden;box-shadow:0 1px 5px #ccc'>"+
+ "<div style='position:absolute;right:-55px;top:28px;transform:rotate(45deg);background:#1da33a;color:#fff;font-weight:bold;padding:8px 70px'>"+status+"</div>"+
+ "<div>Customer Invoice</div><h1 style='margin:5px 0 25px'>"+invNo+"</h1>"+
+ "<p><span style='color:#666;display:inline-block;width:170px'>Customer</span> <span style='color:#287a8c'>"+(inv.cust||c[2].textContent.trim())+"</span><br><span style='margin-left:174px'>"+(inv.address||"")+"</span></p>"+
+ "<p><span style='color:#666;display:inline-block;width:170px'>Invoice Date</span>"+(inv.date||c[1].textContent.trim())+"</p>"+
+ "<p><b style='display:inline-block;width:170px'>Payment Reference</b>"+invNo+"</p>"+
+ "<p><b style='display:inline-block;width:170px'>Due Date</b>"+(inv.dueDate||inv.date||c[1].textContent.trim())+"</p>"+
+ "<p><span style='color:#666;display:inline-block;width:170px'>Delivery Date</span>"+(inv.deliveryDate||inv.date||c[1].textContent.trim())+"</p>"+
+ "<p><span style='color:#666;display:inline-block;width:170px'>Journal</span>Customer Invoices <span style='float:right'>in <span style='color:#287a8c'>AED</span></span></p>"+
+ "<div style='margin-top:30px;border-bottom:1px solid #ddd'><b style='border:1px solid #ddd;border-bottom:0;padding:9px'>Invoice Lines</b> <span style='color:#287a8c;padding:9px'>Journal Items</span><span style='color:#287a8c;padding:9px'>Other Info</span></div>"+
+ "<div style='overflow:auto'><table style='width:100%;border-collapse:collapse;min-width:900px'><tr style='text-align:left'><th>Product</th><th>Stock Li...</th><th>Label</th><th>Account</th><th>Analytic ...</th><th class='r'>Quantity</th><th>Uo...</th><th class='r'>Price</th><th>Taxes</th><th class='r'>VAT Amount</th><th class='r'>Tax excl.</th></tr>"+lines+"</table></div>"+
+ "<p style='font-style:italic;margin-top:35px'>"+(inv.notes||inv.note||"")+"</p>"+
+ "<div style='text-align:right;line-height:1.9'>Untaxed Amount: <b style='display:inline-block;width:170px'>"+money(net)+"</b><br>VAT 5%: <span style='display:inline-block;width:170px'>"+money(vat)+"</span><br>Total: <b style='display:inline-block;width:170px;font-size:20px'>"+money(total)+"</b><br><i>Paid</i> <span style='display:inline-block;width:170px'>"+money(paid)+"</span><br>Amount Due: <b style='display:inline-block;width:170px;font-size:18px'>"+money(due)+"</b></div>"+
+ "</div><style>.r{text-align:right}td,th{padding:10px;border-bottom:1px solid #eee}</style>";
+ document.body.appendChild(box);
+}
+function addButton(){
+ document.querySelectorAll("tr").forEach(function(r){
+  var c=r.querySelectorAll("td");
+  if(c.length<7||c[0].textContent.trim().indexOf("INV-")!==0)return;
+  if(r.querySelector(".open-invoice-btn"))return;
+  var b=document.createElement("button");
+  b.textContent="Open Invoice";b.className="open-invoice-btn";
+  b.style.cssText="margin-left:6px;margin-top:4px;background:#5b8aa6;color:#fff;border:0;padding:7px 10px;border-radius:5px";
+  b.onclick=function(){openInvoice(r)};
+  c[c.length-1].appendChild(b);
+ });
+}
+setInterval(addButton,900);
+})();
+  </script>
 </body>
 </html>
