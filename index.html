@@ -13769,5 +13769,32 @@ setInterval(fixCards2,900);
 setTimeout(fixCards2,10000);
 document.addEventListener('click',function(){setTimeout(fixCards2,1900);});
   </script>
+  <script>
+(function(){
+var oldTotals=window.totalsFor;
+window.totalsFor=function(name,from,to){
+var t=oldTotals?oldTotals(name,from,to):{count:0,dr:0,cr:0,entries:[]};
+if(t.count>0)return t;
+document.querySelectorAll('table').forEach(function(tb){
+var heads=[].slice.call(tb.querySelectorAll('th')).map(function(h){return h.textContent.trim();});
+if(heads.indexOf('Analytical Account')<0)return;
+var ai=heads.indexOf('Analytical Account');
+tb.querySelectorAll('tr').forEach(function(r){
+if(!r.querySelector('td')||!/JV-/.test(r.textContent))return;
+var c=[].slice.call(r.children);
+var cell=c[ai]?c[ai].textContent.trim():'';
+if(!cell||cell==='-')return;
+if(cell!==name&&cell.indexOf(name)<0&&name.indexOf(cell)<0)return;
+var amt=parseFloat(String(c[c.length-1].textContent).replace(/[^0-9.]/g,''))||0;
+if(!amt)return;
+t.count++;
+t.dr+=amt;
+t.entries.push({date:c[1]?c[1].textContent.trim():'',ref:c[0].textContent.trim(),detail:cell,dr:'5000',cr:'',amount:amt,analytic:name});
+});
+});
+return t;
+};
+})();
+  </script>
 </body>
 </html>
