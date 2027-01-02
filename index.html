@@ -12918,5 +12918,18 @@ function buildForm(){
 setInterval(buildForm,900);
 })();
 </script>
+  <style>
+#odoo-new-invoice{display:none !important}
+.open-invoice-btn{display:inline-block !important}
+</style>
+<script>
+(function(){
+function rescue(){
+ var box=document.getElementById("odoo-new-invoice");
+ if(box)box.remove();
+}
+setInterval(rescue,300);
+})();
+</script>
 </body>
 </html>
