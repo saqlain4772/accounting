@@ -12901,51 +12901,6 @@ function buildForm(){
  box.innerHTML="<div style='display:flex;gap:6px;flex-wrap:wrap'><span style='background:#5b8aa6;color:#fff;padding:9px 14px;border-radius:4px'>Send & Print</span><span style='border:1px solid #ccc;padding:9px 14px'>Preview</span><span style='border:1px solid #ccc;padding:9px 14px'>Credit Note</span><span style='border:1px solid #ccc;padding:9px 14px'>Reset to Draft</span><span style='margin-left:auto;background:#e5e7eb;padding:9px'>Draft &nbsp; <b>Posted</b></span></div>"+
  "<p><b>Payment Reference:</b> "+nextInvNo()+"<br>Delivery Date <input type='date' id='new-delivery' style='padding:8px'> Due Date <input type='date' id='new-due' style='padding:8px'><br>Journal <b>Customer Invoices</b> &nbsp; Currency <b style='color:#287a8c'>AED</b></p>"+
  "<b>Invoice Lines</b> &nbsp; <span style='color:#287a8c'>Journal Items</span> &nbsp; <span style='color:#287a8c'>Other Info</span><hr>"+
- "<div style='overflow:auto'><table style='border-collapse:collapse;min-width:950px'><thead><tr><th>Product</th><th>Label</th><th>Account</th><th>Quantity</th><th>UoM</th><th>Price</th><th>Taxes</th><th>VAT Amount</th><th>Tax excl.</th></tr></thead><tbody id='odoo-lines-body'></tbody></table></div>"+
- "<button type='button' id='add-odoo-line' style='color:#287a8c;background:none;border:0;padding:10px 0'>Add a line</button>"+
- "<br>Notes / Driver Detail<textarea id='new-notes' rows='4' style='width:100%;padding:10px' placeholder='DRIVER NAME:&#10;CONTAINER NO:&#10;FROM: TO:'></textarea>"+
- "<div id='odoo-totals' style='text-align:right;line-height:1.9'></div>";
- target.parentNode.insertBefore(box,target.nextSibling);
- document.getElementById("add-odoo-line").onclick=addLine;
- addLine();
- document.querySelectorAll("button").forEach(function(b){
-  if(/generate|create invoice|save invoice/i.test(b.textContent)&&!b.dataset.extraSave){
-   b.dataset.extraSave="yes";
-   b.addEventListener("click",saveExtra,true);
-  }
- });
-}
-setInterval(buildForm,900);
-})();
-</script>
-  <style>
-#odoo-new-invoice{display:none !important}
-.open-invoice-btn{display:inline-block !important}
-</style>
-<script>
-(function(){
-function rescue(){
- var box=document.getElementById("odoo-new-invoice");
- if(box)box.remove();
-}
-setInterval(rescue,300);
-})();
-</script>
-  <script>
-(function(){
-function stopAll(){
- for(var i=1;i<20000;i++){
-  clearInterval(i);
-  clearTimeout(i);
- }
- var box=document.getElementById("odoo-new-invoice");
- if(box)box.remove();
-}
-setTimeout(stopAll,2500);
-})();
-  </script>
-  <script>
-window.setInterval=function(){return 0};
-  </script>
+   </script>
 </body>
 </html>
