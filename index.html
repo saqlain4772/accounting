@@ -12729,5 +12729,33 @@ function addSmallButton(){
 setInterval(addSmallButton,700);
 })();
 </script>
+  <style>
+#customer-reporting-btn2{display:none !important}
+</style>
+<script>
+(function(){
+function addMenu22(){
+ if(document.getElementById("menu-22-customer-reporting"))return;
+ var items=document.querySelectorAll("div,li,a,button");
+ var target=null;
+ items.forEach(function(el){
+  if(el.children.length===0&&el.textContent.trim().indexOf("21. Credit and Debit Notes")===0)target=el;
+ });
+ if(!target)return;
+ var item=document.createElement(target.tagName);
+ item.id="menu-22-customer-reporting";
+ item.textContent="22. Customer Reporting";
+ item.className=target.className;
+ item.style.cssText=target.getAttribute("style")||"";
+ item.style.cursor="pointer";
+ item.onclick=function(){
+  var old=document.getElementById("customer-reporting-btn");
+  if(old)old.click();
+ };
+ target.parentNode.insertBefore(item,target.nextSibling);
+}
+setInterval(addMenu22,700);
+})();
+</script>
 </body>
 </html>
