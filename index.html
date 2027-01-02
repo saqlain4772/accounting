@@ -13250,5 +13250,36 @@ setTimeout(fixJVTable,900);
 setTimeout(fixJVTable,2100);
 document.addEventListener('click',function(){setTimeout(fixJVTable,700);});
   </script>
+  <script>
+window.fixJVTable=function(){};
+function fixJV2(){
+document.querySelectorAll('table').forEach(function(t){
+var heads=[].slice.call(t.querySelectorAll('th'));
+if(!heads.some(function(h){return h.textContent.indexOf('JV')>-1;}))return;
+if(!heads.some(function(h){return h.textContent.indexOf('Analytical Account')>-1;}))return;
+var widths=[55,70,130,140,130,130,70,150];
+t.style.cssText='display:table;width:875px;min-width:875px;max-width:none;font-size:11px;border-collapse:collapse;table-layout:fixed';
+var p=t.parentElement;
+for(var i=0;i<4&&p;i++){p.style.overflowX='auto';p.style.maxWidth='100%';p=p.parentElement;}
+heads.forEach(function(h,i){
+h.style.cssText='display:table-cell;width:'+(widths[i]||100)+'px;padding:5px;white-space:normal;word-break:break-word;text-align:left;overflow:hidden';
+});
+t.querySelectorAll('tr').forEach(function(r){
+[].slice.call(r.children).forEach(function(c,i){
+c.style.cssText='display:table-cell;width:'+(widths[i]||100)+'px;padding:5px;vertical-align:top;word-break:break-word;overflow:hidden';
+});
+var sel=r.querySelector('select');
+if(sel)sel.style.cssText='width:125px;font-size:11px;padding:3px';
+r.querySelectorAll('button').forEach(function(b){
+b.style.cssText='display:inline-block;margin:2px;padding:4px 7px;font-size:11px;white-space:nowrap';
+});
+});
+});
+if(typeof analyticalSelect==='function')analyticalSelect();
+}
+setTimeout(fixJV2,1000);
+setTimeout(fixJV2,2300);
+document.addEventListener('click',function(){setTimeout(fixJV2,800);});
+  </script>
 </body>
 </html>
