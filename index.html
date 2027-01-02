@@ -13112,5 +13112,24 @@ setTimeout(addAnalyticalCol,600);
 setTimeout(addAnalyticalCol,1600);
 document.addEventListener('click',function(){setTimeout(addAnalyticalCol,400);});
   </script>
+  <script>
+function showAnalyticalCol(){
+document.querySelectorAll('table').forEach(function(t){
+var heads=[].slice.call(t.querySelectorAll('th'));
+var idx=heads.findIndex(function(h){return h.textContent.indexOf('Analytical')>-1;});
+var isJV=heads.some(function(h){return h.textContent.indexOf('JV')>-1;});
+if(idx<0||!isJV)return;
+t.style.setProperty('display','table','important');
+heads[idx].style.setProperty('display','table-cell','important');
+t.querySelectorAll('tr').forEach(function(r){
+var c=r.children[idx];
+if(c)c.style.setProperty('display','table-cell','important');
+});
+});
+}
+setTimeout(showAnalyticalCol,600);
+setTimeout(showAnalyticalCol,1600);
+document.addEventListener('click',function(){setTimeout(showAnalyticalCol,400);});
+  </script>
 </body>
 </html>
