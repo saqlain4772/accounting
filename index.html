@@ -13179,5 +13179,50 @@ setTimeout(fixAnalytical,700);
 setTimeout(fixAnalytical,1800);
 document.addEventListener('click',function(){setTimeout(fixAnalytical,500);});
   </script>
+  <script>
+function analyticalSelect(){
+var src=null;
+document.querySelectorAll('table').forEach(function(t){
+var heads=[].slice.call(t.querySelectorAll('th'));
+var i=heads.findIndex(function(h){return h.textContent.indexOf('Analytical Ac')>-1;});
+if(i<0)return;
+t.querySelectorAll('tr').forEach(function(r){
+var c=r.children[i];
+if(c&&c.querySelector('select'))src=c.querySelector('select');
+});
+});
+if(!src)return;
+var saved={};
+try{saved=JSON.parse(localStorage.getItem('analyticalJV')||'{}');}catch(e){}
+document.querySelectorAll('table').forEach(function(t){
+var heads=[].slice.call(t.querySelectorAll('th'));
+var idx=heads.findIndex(function(h){return h.textContent.indexOf('Analytical Account')>-1;});
+if(idx<0||!heads.some(function(h){return h.textContent.indexOf('JV')>-1;}))return;
+t.querySelectorAll('tr').forEach(function(r){
+var first=r.children[0],cell=r.children[idx];
+if(!first||!cell||first.tagName!=='TD'||cell.querySelector('select'))return;
+var m=first.textContent.match(/(\d+)/);if(!m)return;
+var jv='JV-'+m[1];
+var sel=document.createElement('select');
+sel.style.cssText='width:110px;font-size:11px;padding:3px';
+[].slice.call(src.options).forEach(function(o){
+var op=document.createElement('option');
+op.value=o.value;op.textContent=o.textContent;
+sel.appendChild(op);
+});
+if(saved[jv])sel.value=saved[jv];
+sel.onchange=function(){
+saved[jv]=sel.value;
+localStorage.setItem('analyticalJV',JSON.stringify(saved));
+};
+cell.textContent='';
+cell.appendChild(sel);
+});
+});
+}
+setTimeout(analyticalSelect,800);
+setTimeout(analyticalSelect,1900);
+document.addEventListener('click',function(){setTimeout(analyticalSelect,600);});
+  </script>
 </body>
 </html>
