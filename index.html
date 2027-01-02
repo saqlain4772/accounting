@@ -12560,5 +12560,66 @@ function applySetting(){
 setInterval(function(){addSettings();applySetting()},900);
 })();
   </script>
+  <script>
+(function(){
+function getMap(){
+ try{return JSON.parse(localStorage.getItem("partialPayments")||"{}")}catch(e){return{}}
+}
+function updateLedger(ref,amount){
+ for(var i=0;i<localStorage.length;i++){
+  var k=localStorage.key(i);
+  if(k==="partialPayments")continue;
+  try{
+   var data=JSON.parse(localStorage.getItem(k));
+   var changed=false;
+   (function walk(o){
+    if(!o||typeof o!=="object")return;
+    if(!Array.isArray(o)&&(o.ref===ref||o.reference===ref)){
+     var acc=String(o.account||o.accountName||o.name||"");
+     if(acc.indexOf("Cash")>=0){o.debit=amount;o.credit=0}
+     else{o.debit=0;o.credit=amount}
+     changed=true;
+    }
+    Object.keys(o).forEach(function(x){walk(o[x])});
+   })(data);
+   if(changed)localStorage.setItem(k,JSON.stringify(data));
+  }catch(e){}
+ }
+}
+function editPayment(invNo){
+ var map=getMap();
+ var p=map[invNo];
+ if(!p)return;
+ var val=prompt("Received amount edit karo. Total "+p.total+" hai. Wapas diye hain to kam amount likho:",p.paid);
+ if(val===null)return;
+ var paid=parseFloat(val);
+ if(isNaN(paid)||paid<0||paid>p.total){alert("Amount ghalat hai");return}
+ p.paid=paid;
+ p.balance=p.total-paid;
+ map[invNo]=p;
+ localStorage.setItem("partialPayments",JSON.stringify(map));
+ if(p.receiptNo)updateLedger(p.receiptNo,paid);
+ alert("Payment update ho gaya. Received: "+paid+" Balance: "+p.balance);
+ location.reload();
+}
+function addButton(){
+ var map=getMap();
+ document.querySelectorAll("tr").forEach(function(r){
+  var cells=r.querySelectorAll("td");
+  if(cells.length<7)return;
+  var invNo=cells[0].textContent.trim();
+  if(!map[invNo])return;
+  if(r.querySelector(".edit-payment-btn"))return;
+  var btn=document.createElement("button");
+  btn.textContent="Edit Payment";
+  btn.className="edit-payment-btn";
+  btn.style.cssText="margin-left:6px;margin-top:4px;background:#d97706;color:#fff;border:0;padding:7px 10px;border-radius:5px";
+  btn.onclick=function(){editPayment(invNo)};
+  cells[cells.length-1].appendChild(btn);
+ });
+}
+setInterval(addButton,900);
+})();
+  </script>
 </body>
 </html>
