@@ -13730,5 +13730,44 @@ setTimeout(fixCardsOverlay,9800);
 document.addEventListener('click',function(){setTimeout(fixCardsOverlay,1800);});
 window.addEventListener('scroll',fixCardsOverlay);
   </script>
+  <script>
+function fixCards2(){
+var total=0,count=0;
+document.querySelectorAll('table').forEach(function(t){
+var heads=[].slice.call(t.querySelectorAll('th')).map(function(h){return h.textContent.trim();});
+if(heads.indexOf('Ref')<0||heads.indexOf('Detail')<0)return;
+t.querySelectorAll('tr').forEach(function(r){
+if(!r.querySelector('td')||!/JV-/.test(r.textContent))return;
+count++;
+var c=[].slice.call(r.children);
+total+=parseFloat(String(c[c.length-1].textContent).replace(/[^0-9.]/g,''))||0;
+});
+});
+if(!count)return;
+var values={'ENTRIES':String(count),'INCOME':'AED 0.00','EXPENSE':'AED '+total.toFixed(2),'PROFIT':'AED '+(-total).toFixed(2)};
+var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+var found={};
+while(walker.nextNode()){
+var n=walker.currentNode;
+var t=n.nodeValue.trim();
+if(values[t]!==undefined&&n.parentElement){
+var r=n.parentElement.getBoundingClientRect();
+if(r.width>0&&r.height>0)found[t]=r;
+}
+}
+Object.keys(values).forEach(function(label){
+var r=found[label];
+var id='card2-'+label;
+var over=document.getElementById(id);
+if(!r){if(over)over.style.display='none';return;}
+if(!over){over=document.createElement('div');over.id=id;document.body.appendChild(over);}
+over.textContent=values[label];
+over.style.cssText='position:absolute;left:'+(r.left+window.scrollX)+'px;top:'+(r.bottom+window.scrollY+3)+'px;width:115px;height:25px;background:#fff;color:#000;font-size:16px;font-weight:700;z-index:2147483647;padding:2px;box-sizing:border-box';
+});
+}
+setInterval(fixCards2,900);
+setTimeout(fixCards2,10000);
+document.addEventListener('click',function(){setTimeout(fixCards2,1900);});
+  </script>
 </body>
 </html>
