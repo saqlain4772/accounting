@@ -13017,5 +13017,28 @@ document.addEventListener("click",function(){setTimeout(run,600)});
 setTimeout(run,1000);setTimeout(run,2500);
 })();
   </script>
+  <script>
+(function(){
+function hideOld(){
+ var box=document.getElementById("odoo-create2");
+ document.querySelectorAll("div,p,h3,h4,label,button").forEach(function(el){
+  if(box&&box.contains(el))return;
+  var t=el.textContent.trim();
+  if(t.indexOf("Item Line 1")===0||t==="Add Another Item"||t.indexOf("VAT Summary")===0){
+   var parent=el.closest("div");
+   if(parent&&parent!==box)parent.style.display="none";
+   el.style.display="none";
+  }
+  if(t==="Save & Post Invoice"&&box&&!box.contains(el)){
+   el.style.cssText="display:block;width:100%;padding:15px;margin-top:15px;background:#16a34a;color:#fff;border:0;border-radius:6px;font-size:17px;font-weight:bold";
+   box.appendChild(el);
+  }
+ });
+}
+document.addEventListener("click",function(){setTimeout(hideOld,700)});
+setTimeout(hideOld,1200);
+setTimeout(hideOld,2800);
+})();
+  </script>
 </body>
 </html>
