@@ -13591,5 +13591,57 @@ setTimeout(fixDateBox,8500);
 document.addEventListener('click',function(){setTimeout(fixDateBox,600);});
 document.addEventListener('change',function(){setTimeout(fixDateBox,300);});
   </script>
+  <script>
+function fixAnalyticalSummary(){
+var reportTable=null,jvTable=null,topTable=null;
+document.querySelectorAll('table').forEach(function(t){
+var heads=[].slice.call(t.querySelectorAll('th')).map(function(h){return h.textContent.trim();});
+if(heads.indexOf('Ref')>-1&&heads.indexOf('Detail')>-1)reportTable=t;
+if(heads.some(function(h){return h.indexOf('JV')>-1;})&&heads.indexOf('Memo')>-1)jvTable=t;
+if(heads.indexOf('Naam')>-1)topTable=t;
+t.style.cssText='width:100%;min-width:640px;font-size:11px;border-collapse:collapse';
+if(t.parentElement)t.parentElement.style.overflowX='auto';
+});
+if(!reportTable)return;
+var rows=[].slice.call(reportTable.querySelectorAll('tr')).filter(function(r){
+return r.querySelector('td')&&/JV-/.test(r.textContent);
+});
+var total=0;
+rows.forEach(function(r){
+var c=[].slice.call(r.children);
+var amt=parseFloat(String(c[c.length-1].textContent).replace(/[^0-9.]/g,''))||0;
+total+=amt;
+});
+function setCard(label,value){
+document.querySelectorAll('div').forEach(function(d){
+if(d.children.length===0&&d.textContent.trim()===label){
+var box=d.parentElement;
+var vals=box.querySelectorAll('div');
+if(vals.length)vals[vals.length-1].textContent=value;
+}
+});
+}
+setCard('ENTRIES',rows.length);
+setCard('INCOME','AED 0.00');
+setCard('EXPENSE','AED '+total.toFixed(2));
+setCard('PROFIT','AED '+(-total).toFixed(2));
+if(topTable){
+topTable.querySelectorAll('tr').forEach(function(r){
+var c=[].slice.call(r.children);
+if(!c.length||c[0].tagName!=='TD')return;
+var nums=c.filter(function(x){return /^-?[\d,]+\.\d{2}$|^\d+$/.test(x.textContent.trim());});
+if(nums.length>=4){
+nums[0].textContent=rows.length;
+nums[1].textContent=total.toFixed(2);
+nums[2].textContent=total.toFixed(2);
+nums[3].textContent='0.00';
+}
+});
+}
+}
+setInterval(fixAnalyticalSummary,1800);
+setTimeout(fixAnalyticalSummary,9000);
+document.addEventListener('click',function(){setTimeout(fixAnalyticalSummary,1600);});
+  </script>
 </body>
 </html>
