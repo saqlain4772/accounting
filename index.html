@@ -12621,5 +12621,91 @@ function addButton(){
 setInterval(addButton,900);
 })();
   </script>
+  <script>
+(function(){
+function getMap(){
+ try{return JSON.parse(localStorage.getItem("partialPayments")||"{}")}catch(e){return{}}
+}
+function allInvoices(){
+ var list={},map=getMap();
+ for(var i=0;i<localStorage.length;i++){
+  var k=localStorage.key(i);
+  if(k==="partialPayments")continue;
+  try{
+   var data=JSON.parse(localStorage.getItem(k));
+   (function walk(o){
+    if(!o||typeof o!=="object")return;
+    if(!Array.isArray(o)&&o.invNo&&o.total!==undefined)list[o.invNo]=o;
+    Object.keys(o).forEach(function(x){walk(o[x])});
+   })(data);
+  }catch(e){}
+ }
+ return Object.keys(list).map(function(k){
+  var inv=list[k],p=map[k]||{};
+  var paid=p.paid!==undefined?p.paid:(String(inv.status||"").toUpperCase()==="PAID"?inv.total:0);
+  return {invNo:k,date:inv.date||"",cust:String(inv.cust||"Unknown").trim(),total:Number(inv.total||0),paid:Number(paid||0),balance:Number(inv.total||0)-Number(paid||0)};
+ });
+}
+function money(n){return "AED "+Number(n||0).toFixed(2)}
+function customers(){
+ var c={};
+ allInvoices().forEach(function(x){
+  if(!c[x.cust])c[x.cust]={cust:x.cust,count:0,total:0,paid:0,balance:0};
+  c[x.cust].count++;c[x.cust].total+=x.total;c[x.cust].paid+=x.paid;c[x.cust].balance+=x.balance;
+ });
+ return Object.keys(c).map(function(k){return c[k]});
+}
+function printCustomer(customer){
+ var rows=allInvoices().filter(function(x){return x.cust===customer});
+ var t=0,p=0,b=0,html="";
+ rows.forEach(function(x){
+  t+=x.total;p+=x.paid;b+=x.balance;
+  html+="<tr><td>"+x.invNo+"</td><td>"+x.date+"</td><td class='r'>"+money(x.total)+"</td><td class='r'>"+money(x.paid)+"</td><td class='r'>"+money(x.balance)+"</td></tr>";
+ });
+ var w=window.open("","_blank");
+ w.document.write("<html><head><title>Customer Report</title><style>body{font-family:Arial;padding:35px}h1{text-align:center}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:10px}.r{text-align:right}.b{font-weight:bold}</style></head><body>"+
+ "<h1>Customer Balance Report</h1><p><b>Customer:</b> "+customer+"<br><b>Date:</b> "+new Date().toLocaleDateString("en-GB")+"</p>"+
+ "<table><tr><th>Invoice</th><th>Date</th><th class='r'>Total</th><th class='r'>Received</th><th class='r'>Balance</th></tr>"+html+
+ "<tr><td colspan='2' class='b'>TOTAL</td><td class='r b'>"+money(t)+"</td><td class='r b'>"+money(p)+"</td><td class='r b'>"+money(b)+"</td></tr></table>"+
+ "<p style='margin-top:60px'>Prepared By: __________________</p></body></html>");
+ w.document.close();setTimeout(function(){w.print()},500);
+}
+function openReporting(){
+ var old=document.getElementById("customer-reporting-box");
+ if(old)old.remove();
+ var box=document.createElement("div");
+ box.id="customer-reporting-box";
+ box.style.cssText="position:fixed;inset:0;background:#fff;z-index:99999;overflow:auto;padding:16px;font-family:Arial";
+ var html="<h2>Customer Reporting</h2><button id='cr-close' style='padding:10px;background:#dc2626;color:#fff;border:0;border-radius:6px'>Close</button>"+
+ "<input id='cr-search' placeholder='Customer search karo' style='width:100%;padding:12px;margin:12px 0;box-sizing:border-box'>"+
+ "<table style='width:100%;border-collapse:collapse'><tr><th style='border:1px solid #999;padding:8px;text-align:left'>Customer</th><th style='border:1px solid #999;padding:8px'>Invoices</th><th style='border:1px solid #999;padding:8px'>Balance</th><th style='border:1px solid #999;padding:8px'>Report</th></tr>";
+ customers().forEach(function(c){
+  html+="<tr class='cr-row'><td style='border:1px solid #999;padding:8px'>"+c.cust+"<br><small>Total "+money(c.total)+" | Received "+money(c.paid)+"</small></td>"+
+  "<td style='border:1px solid #999;padding:8px;text-align:center'>"+c.count+"</td>"+
+  "<td style='border:1px solid #999;padding:8px;text-align:right'><b>"+money(c.balance)+"</b></td>"+
+  "<td style='border:1px solid #999;padding:8px'><button class='cr-print' data-cust='"+c.cust.replace(/'/g,"")+"' style='background:#1d4ed8;color:#fff;border:0;padding:8px;border-radius:5px'>Print</button></td></tr>";
+ });
+ html+="</table>";
+ box.innerHTML=html;
+ document.body.appendChild(box);
+ document.getElementById("cr-close").onclick=function(){box.remove()};
+ document.getElementById("cr-search").oninput=function(){
+  var q=this.value.toLowerCase();
+  box.querySelectorAll(".cr-row").forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>=0?"":"none"});
+ };
+ box.querySelectorAll(".cr-print").forEach(function(b){b.onclick=function(){printCustomer(b.getAttribute("data-cust"))}});
+}
+function addMenu(){
+ if(document.getElementById("customer-reporting-btn"))return;
+ var btn=document.createElement("button");
+ btn.id="customer-reporting-btn";
+ btn.textContent="Customer Reporting";
+ btn.style.cssText="display:block;width:calc(100% - 20px);margin:10px;padding:14px;background:#1d4ed8;color:#fff;border:0;border-radius:8px;font-size:17px;font-weight:bold";
+ btn.onclick=openReporting;
+ document.body.insertBefore(btn,document.body.firstChild);
+}
+setInterval(addMenu,900);
+})();
+  </script>
 </body>
 </html>
